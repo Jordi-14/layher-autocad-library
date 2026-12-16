@@ -263,7 +263,7 @@
       (prompt (ly:msg "\nLayherSnap Community ready. Type LYHELP for commands." "\nLayherSnap Community preparat. Escriu LYHELP per les ordres.")))) (princ))
 (defun c:LYHELP ()
   (prompt "\nLYINIT | LYSNAP | LYSNAPRESTORE | LYREFRESH | LYNODESON | LYNODESOFF | LYGUIDESON | LYGUIDESOFF")
-  (prompt "\nLYBASE | LYSTANDARD | LYLEDGER | LYDIAGONAL | LYPART | LYTUBE | LYCOPY | LYCHECK | LYBOM | LYLIST | LYLOAD | LYINFO | LYSETROOT | LYLANG | LYFIND")
+  (prompt "\nLYBASE | LYSTANDARD | LYLEDGER | LYDIAGONAL | LYPART | LYTUBE | LYCOPY | LYCHECK | LYBOM | LYLIST | LYLOAD | LYINFO | LYSETROOT | LYLANG | LYFIND | LYLINE | LYDEFAULT")
   (prompt (ly:msg "\nDimensions in mm. Do not scale blocks. After MOVE/COPY/ERASE/ROTATE/UNDO: LYREFRESH." "\nCotes en mm. No escalis blocs. Despres de MOVE/COPY/ERASE/ROTATE/UNDO: LYREFRESH."))
   (prompt (ly:msg "\nGeometric checks only. No load or assembly verification." "\nNomes comprovacio geometrica. Sense verificacio de carrega o muntatge.")) (princ))
 (defun c:LYLIST (/ s)
@@ -453,5 +453,333 @@
   (princ))
 (defun c:LYGUIDESON () (ly:guides-visible 1))
 (defun c:LYGUIDESOFF () (ly:guides-visible -1))
+; BEGIN LYLINE
+; Interactive catalogue-constrained construction grid. All dimensions in mm.
+; This section can also be loaded after a compatible older LayherSnap library.
+(defun ly:line-msg (en ca) (if (equal ly:lang "en") en ca))
+(defun ly:line-mul (p n) (mapcar '(lambda (x) (* x n)) p))
+(defun ly:line-dot (a b) (apply '+ (mapcar '* a b)))
+(defun ly:line-xy (a) (list (car a) (cadr a) 0.0))
+(defun ly:line-2d (a b) (distance (ly:line-xy a) (ly:line-xy b)))
+(defun ly:line-axes (/ x y)
+  ; Use the horizontal projection of UCS X. Vertical is always world Z.
+  (setq x (ly:line-xy (trans '(1.0 0.0 0.0) 1 0 T)))
+  (if (< (distance '(0.0 0.0 0.0) x) 0.000001) (setq x '(1.0 0.0 0.0)))
+  (setq x (ly:line-mul x (/ 1.0 (distance '(0.0 0.0 0.0) x)))
+        y (list (- (cadr x)) (car x) 0.0))
+  (list x y (ly:line-mul x -1.0) (ly:line-mul y -1.0)))
+(defun ly:line-kind-ok (s mode / k)
+  (setq k (nth 2 s))
+  (and (member k '("H" "V" "D" "P"))
+       (or (equal mode "A") (equal mode k))
+       (not (equal (nth 8 s) "DEMO"))))
+(defun ly:line-span (s / k w h ports bottom top ends port)
+  ; Only use canonical endpoint definitions that agree with the stored dimensions.
+  (setq k (nth 2 s) w (nth 3 s) h (nth 4 s) ports (nth 7 s))
+  (if (and (numberp w) (numberp h))
+    (cond
+      ((equal k "V")
+       (setq bottom (cadr (assoc "BOTTOM" ports)) top (cadr (assoc "TOP" ports)))
+       (if (and (> h 0.0) (equal bottom '(0.0 0.0 0.0) 0.0001)
+                (equal top (list 0.0 0.0 h) 0.0001))
+         (list 0.0 h)))
+      ((member k '("H" "D" "P"))
+       (foreach port ports (if (equal (car port) "END") (setq ends (cons (cadr port) ends))))
+       (if (and (> w 0.0) (if (equal k "D") (> h 0.0) (equal h 0.0 0.0001))
+                (= (length ends) 2)
+                (or (equal (car ends) '(0.0 0.0 0.0) 0.0001)
+                    (equal (cadr ends) '(0.0 0.0 0.0) 0.0001)))
+         (if (or (equal (car ends) (list w 0.0 h) 0.0001)
+                 (equal (cadr ends) (list w 0.0 h) 0.0001))
+           (list w h)))
+       ))))
+; Preferences are indexed by family, horizontal span and vertical rise.
+(defun ly:line-default-key (s / span)
+  (if (and (ly:line-kind-ok s "A") (setq span (ly:line-span s)))
+    (cons (nth 2 s) span)))
+(defun ly:line-pref-code (key prefs / pref result)
+  (foreach pref prefs
+    (if (equal key (car pref) 0.00001) (setq result (cadr pref))))
+  result)
+(defun ly:line-set-pref (spec prefs / key pref rest)
+  (if (setq key (ly:line-default-key spec))
+    (progn
+      (foreach pref prefs
+        (if (not (equal key (car pref) 0.00001)) (setq rest (cons pref rest))))
+      (cons (list key (car spec)) (reverse rest)))
+    prefs))
+(defun ly:line-remove-pref (spec prefs / key pref rest)
+  (setq key (ly:line-default-key spec))
+  (foreach pref prefs
+    (if (not (equal key (car pref) 0.00001)) (setq rest (cons pref rest))))
+  (reverse rest))
+(defun ly:line-order-specs (specs prefs / s key code preferred result seen)
+  ; Move the favorite just ahead of the first matching size, not ahead of other families.
+  (foreach s specs
+    (setq key (ly:line-default-key s)
+          code (if key (ly:line-pref-code key prefs))
+          preferred (if code (assoc code specs)))
+    (if (and preferred (equal key (ly:line-default-key preferred) 0.00001)
+             (not (member code seen)))
+      (setq result (cons preferred result) seen (cons code seen)))
+    (if (not (member (car s) seen))
+      (setq result (cons s result) seen (cons (car s) seen))))
+  (reverse result))
+(defun ly:line-pref-env ()
+  (if (member ly:lang '("en" "ca")) "LAYHERSNAP_COMMUNITY_LINE_DEFAULTS" "LAYHERSNAP_LINE_DEFAULTS"))
+(defun ly:line-load-prefs (/ raw codes code s prefs)
+  ; Read only reference strings. Never evaluate stored text.
+  (if (and (setq raw (getenv (ly:line-pref-env))) (/= raw "")
+           (setq codes (vl-catch-all-apply 'read (list raw)))
+           (not (vl-catch-all-error-p codes)) (listp codes) (vl-list-length codes))
+    (foreach code codes
+      (if (and (= (type code) 'STR) (setq s (ly:code code)) (ly:line-default-key s))
+        (setq prefs (ly:line-set-pref s prefs)))))
+  prefs)
+(defun ly:line-persist-prefs (prefs / result)
+  (setq result (vl-catch-all-apply 'setenv
+    (list (ly:line-pref-env) (vl-prin1-to-string (mapcar 'cadr prefs)))))
+  (if (or (vl-catch-all-error-p result) (not result))
+    (progn
+      (prompt (ly:line-msg "\nCould not save preferences." "\nNo s'han pogut desar les preferencies."))
+      nil)
+    T))
+(defun ly:line-show-prefs (prefs / pref key)
+  (if prefs
+    (foreach pref prefs
+      (setq key (car pref))
+      (prompt (strcat "\n" (car key) " | " (rtos (cadr key) 2 2) " x "
+                      (rtos (caddr key) 2 2) " mm | " (cadr pref))))
+    (prompt (ly:line-msg "\nNo saved favorites." "\nNo hi ha preferides desades."))))
+(defun c:LYDEFAULT (/ prefs input spec remove updated)
+  ; Preferences are independent of the current drawing.
+  (setq prefs (ly:line-load-prefs))
+  (ly:line-show-prefs prefs)
+  (setq input (getstring T (ly:line-msg
+    "\nPart code to favor, -CODE to reset its size, or Enter to exit: "
+    "\nCodi de peca preferida, -CODI per restablir la mida o Enter per sortir: ")))
+  (if (and input (/= input ""))
+    (progn
+      (setq remove (= (substr input 1 1) "-")
+            spec (ly:code (if remove (substr input 2) input)))
+      (if (and spec (ly:line-default-key spec))
+        (progn
+          (setq updated (if remove (ly:line-remove-pref spec prefs) (ly:line-set-pref spec prefs)))
+          (if (ly:line-persist-prefs updated)
+            (prompt (strcat (if remove
+                (ly:line-msg "\nDefault reset for size of: " "\nPreferida restablerta per a la mida de: ")
+                (ly:line-msg "\nFavorite saved: " "\nPreferida desada: ")) (car spec)))))
+        (prompt (ly:line-msg "\nNot an eligible LYLINE part code." "\nCodi de peca no valid per a LYLINE.")))))
+  (princ))
+(defun ly:line-az (p) (atan (cadr p) (car p)))
+(defun ly:line-build (anchor spec delta / end k base ang)
+  ; Candidate = (spec exact-end insertion-origin rotation).
+  ; The low end of an upright/vertical diagonal is always the block origin.
+  (setq end (mapcar '+ anchor delta) k (nth 2 spec) base anchor)
+  (if (and (member k '("V" "D")) (< (caddr delta) 0.0))
+    (progn (setq base end delta (ly:line-mul delta -1.0))))
+  (setq ang (if (equal k "V") 0.0 (ly:line-az delta)))
+  (list spec end base ang))
+(defun ly:line-widths (specs / s span widths)
+  (foreach s specs
+    (if (and (ly:line-kind-ok s "H") (setq span (ly:line-span s))
+             (not (member (car span) widths)))
+      (setq widths (cons (car span) widths))))
+  widths)
+(defun ly:line-candidates (anchor specs axes mode / widths result s span k w h d delta a b n)
+  (setq widths (ly:line-widths specs))
+  (foreach s specs
+    (if (and (ly:line-kind-ok s mode) (setq span (ly:line-span s)))
+      (progn
+        (setq k (nth 2 s) w (car span) h (cadr span))
+        (cond
+          ((equal k "V")
+           (setq result (cons (ly:line-build anchor s (list 0.0 0.0 h)) result)
+                 result (cons (ly:line-build anchor s (list 0.0 0.0 (- h))) result)))
+          ((equal k "H")
+           (foreach d axes
+             (setq result (cons (ly:line-build anchor s (ly:line-mul d w)) result))))
+          ((equal k "D")
+           (foreach d axes
+             (setq delta (ly:line-mul d w)
+                   result (cons (ly:line-build anchor s (list (car delta) (cadr delta) h)) result)
+                   result (cons (ly:line-build anchor s (list (car delta) (cadr delta) (- h))) result))))
+          ((equal k "P")
+           ; A plan diagonal is offered only for a pair of existing orthogonal ledger
+           ; spans matching its actual nominal end-to-end length (within ly:tol).
+           (foreach a widths
+             (foreach b widths
+               (setq n (sqrt (+ (* a a) (* b b))))
+               (if (and (> n 0.0) (<= (abs (- n w)) ly:tol))
+                 (foreach d axes
+                   (foreach delta (list (list (- (cadr d)) (car d) 0.0)
+                                         (list (cadr d) (- (car d)) 0.0))
+                     (setq result
+                       (cons (ly:line-build anchor s
+                               (ly:line-mul
+                                 (mapcar '+ (ly:line-mul d a) (ly:line-mul delta b))
+                                 (/ w n))) result))))))))))))
+  (reverse result))
+(defun ly:line-pixel (/ size)
+  (setq size (getvar "SCREENSIZE"))
+  (if (and size (> (cadr size) 0))
+    (/ (getvar "VIEWSIZE") (float (cadr size)))
+    1.0))
+(defun ly:line-nearest (anchor cursor projected dead / cand point move delta score best bestscore)
+  ; Pure, view-independent selection kernel: all points here lie in screen space.
+  ; PROJECTED holds (candidate projected-end); origin and invisible directions
+  ; are excluded. Compare endpoints, not continuous line lengths.
+  (setq move (mapcar '- (ly:line-xy cursor) (ly:line-xy anchor)))
+  (if (> (ly:line-2d anchor cursor) dead)
+    (foreach cand projected
+      (setq point (cadr cand) delta (mapcar '- (ly:line-xy point) (ly:line-xy anchor)))
+      (if (and (> (ly:line-2d anchor point) dead)
+               (> (ly:line-dot move delta) 0.0))
+        (progn
+          (setq score (ly:line-2d cursor point))
+          (if (or (not best) (< score (- bestscore 0.000001)))
+            (setq best (car cand) bestscore score))))))
+  best)
+(defun ly:line-pick (anchor cursor candidates / a c vertical visible p k dead)
+  (setq a (trans anchor 0 2)
+        c (trans cursor 1 2)
+        vertical (trans '(0.0 0.0 1.0) 0 2 T)
+        dead (* 5.0 (ly:line-pixel)))
+  (foreach p candidates
+    (setq k (nth 2 (car p)))
+    ; In true plan view the Z displacement is invisible. Never select a hidden
+    ; vertical / elevation diagonal merely because its projection fits a ledger.
+    (if (or (not (member k '("V" "D")))
+            (> (ly:line-2d '(0.0 0.0 0.0) vertical) 0.00001))
+      (setq visible (cons (list p (trans (cadr p) 0 2)) visible))))
+  (ly:line-nearest a c (reverse visible) dead))
+(defun ly:line-same-end (a b)
+  (and a b (equal (cadr a) (cadr b) 0.00001)))
+(defun ly:line-variants (choice candidates / p out seen code)
+  (foreach p candidates
+    (setq code (caar p))
+    (if (and (ly:line-same-end choice p) (not (member code seen)))
+      (setq out (cons p out) seen (cons code seen))))
+  (reverse out))
+(defun ly:line-cycle (choice candidates / variants tail)
+  (setq variants (ly:line-variants choice candidates) tail (member choice variants))
+  (if (and tail (cdr tail)) (cadr tail) (car variants)))
+(defun ly:line-edges (choice / name cached path size records rec points p q edges)
+  ; Cache only within this LYLINE command; large/absent geometry gets a light axis preview.
+  (setq name (cadar choice) cached (assoc name ly:line-cache))
+  (if cached (cdr cached)
+    (progn
+      (if (and ly:root (/= ly:root "")
+               (setq path (strcat ly:root "/Blocs/" name ".lyb"))
+               (setq size (vl-file-size path)) (< size 400000)
+               (setq records (vl-catch-all-apply 'ly:read-data (list path name)))
+               (not (vl-catch-all-error-p records))
+               (<= (length records) 1400))
+        (foreach rec records
+          (setq points (if (equal (cdr (assoc 0 rec)) "LINE")
+                         (list (cdr (assoc 10 rec)) (cdr (assoc 11 rec)))
+                         (list (cdr (assoc 10 rec)) (cdr (assoc 11 rec))
+                               (cdr (assoc 12 rec)) (cdr (assoc 13 rec))
+                               (cdr (assoc 10 rec)))))
+          (while (cdr points)
+            (setq p (car points) q (cadr points) points (cdr points))
+            (if (and p q (not (equal p q 0.000001)))
+              (setq edges (cons p (cons q edges)))))))
+      (setq ly:line-cache (cons (cons name edges) ly:line-cache))
+      edges)))
+(defun ly:line-wire (choice / edges a o ca sa p result)
+  (if (setq edges (ly:line-edges choice))
+    (progn
+      (setq a (nth 3 choice) o (nth 2 choice) ca (cos a) sa (sin a))
+      (foreach p edges
+        (setq result
+          (cons (trans (mapcar '+ o
+                       (list (- (* (car p) ca) (* (cadr p) sa))
+                             (+ (* (car p) sa) (* (cadr p) ca))
+                             (caddr p))) 0 1) result)))
+      (grvecs (cons 4 (reverse result))))))
+(defun ly:line-preview (anchor choice / d pixel pt u v)
+  (redraw)
+  (if choice
+    (progn
+      (vl-catch-all-apply 'ly:line-wire (list choice))
+      (grdraw (trans anchor 0 1) (trans (cadr choice) 0 1) 3 1)
+      ; Draw a small target cross in screen coordinates at the exact snap point.
+      (setq d (trans (cadr choice) 0 2) pixel (* 8.0 (ly:line-pixel))
+            u (list pixel 0.0 0.0) v (list 0.0 pixel 0.0))
+      (grdraw (trans (mapcar '- d u) 2 1) (trans (mapcar '+ d u) 2 1) 3 1)
+      (grdraw (trans (mapcar '- d v) 2 1) (trans (mapcar '+ d v) 2 1) 3 1)
+      (prompt
+        (strcat "\n" (caar choice) " | "
+                (rtos (distance anchor (cadr choice)) 2 1) " mm | "
+                (nth 6 (car choice)))))))
+(defun ly:line-update (anchor raw candidates current / next)
+  (setq next (ly:line-pick anchor raw candidates))
+  ; Preserve a Tab-selected variant while the cursor stays at the same endpoint.
+  (if (ly:line-same-end next current) current next))
+(defun c:LYLINE (/ *error* origin anchor axes mode candidates choice next event click key last running inserted ly:line-cache prefs updated)
+  (defun *error* (msg)
+    (redraw)
+    (if (and msg (not (wcmatch (strcase msg) "*CANCEL*,*QUIT*,*BREAK*")))
+      (prompt (strcat "\nLYLINE: " msg)))
+    (princ))
+  (cond
+    ((not (ly:ready)) nil)
+    ((= (getvar "PERSPECTIVE") 1)
+     (prompt (ly:line-msg "\nUse a parallel top, elevation or isometric view (PERSPECTIVE=0)."
+                          "\nFes servir una vista paral.lela de planta, alcat o isometrica (PERSPECTIVE=0).")))
+    ((setq origin (getpoint (ly:line-msg "\nFirst point: " "\nPrimer punt: ")))
+     (setq anchor (trans origin 1 0) axes (ly:line-axes) mode "A" running T prefs (ly:line-load-prefs)
+           candidates (ly:line-candidates anchor (ly:line-order-specs ly:specs prefs) axes mode))
+     (prompt (ly:line-msg
+       "\nMove and click to place; Enter/Esc finishes. A=Auto H=Ledger V=Standard D=Diagonal P=Plan diagonal; Tab=variant F=favorite."
+       "\nMou i fes clic per inserir; Enter/Esc acaba. A=Auto H=Travesser V=Muntant D=Diagonal P=Diagonal en planta; Tab=variant F=preferida."))
+     (while running
+       (setq event (vl-catch-all-apply 'grread (list T 15 0)))
+       (cond
+         ((or (vl-catch-all-error-p event) (not event)) (setq running nil))
+         ((member (car event) '(3 5))
+          (setq last (cadr event) next (ly:line-update anchor last candidates choice))
+          (if (not (equal next choice))
+            (progn (setq choice next) (ly:line-preview anchor choice)))
+          (if (= (car event) 3)
+            (if choice
+              (progn
+                (redraw)
+                (setq inserted (ly:new (car choice) (nth 2 choice) (nth 3 choice)))
+                (if inserted
+                  (progn (setq anchor (cadr choice) choice nil last nil
+                               candidates (ly:line-candidates anchor (ly:line-order-specs ly:specs prefs) axes mode))
+                         (prompt (ly:line-msg "\nNext point: " "\nPunt seguent: ")))
+                  (prompt (ly:line-msg "\nBlock not inserted. Check LYSETROOT and the library." "\nBloc no inserit. Revisa la biblioteca i la ruta."))))
+              (prompt (ly:line-msg "\nNo visible compatible endpoint. Move the cursor or change mode."
+                                   "\nCap extrem compatible visible. Mou el cursor o canvia de mode.")))))
+         ((= (car event) 2)
+          (setq key (cadr event))
+          (cond
+            ((member key '(13 27 32)) (setq running nil))
+            ((and (= key 9) choice)
+             (setq choice (ly:line-cycle choice candidates))
+             (ly:line-preview anchor choice))
+            ((and (member key '(70 102)) choice)
+             (setq updated (ly:line-set-pref (car choice) prefs))
+             (if (ly:line-persist-prefs updated)
+               (progn
+                 (setq prefs updated
+                       candidates (ly:line-candidates anchor (ly:line-order-specs ly:specs prefs) axes mode))
+                 (prompt (strcat (ly:line-msg "\nFavorite saved: " "\nPreferida desada: ") (caar choice))))))
+            ((member key '(65 97 72 104 86 118 68 100 80 112))
+             (setq mode (strcase (chr key)) choice nil
+                   candidates (ly:line-candidates anchor (ly:line-order-specs ly:specs prefs) axes mode))
+             (prompt (strcat (ly:line-msg "\nMode: " "\nMode: ") mode))
+             (if (null candidates)
+               (prompt (ly:line-msg "\nNo matching catalog parts in this mode." "\nNo hi ha peces del cataleg en aquest mode.")))
+             (if last (setq choice (ly:line-pick anchor last candidates)))
+             (ly:line-preview anchor choice))))
+         ((= (car event) 25) (setq running nil))))
+     (redraw)))
+  (princ))
+; END LYLINE
+
 (prompt (strcat (ly:msg "\nLayherSnap Community loaded (" "\nLayherSnap Community carregat (") (itoa (length ly:specs)) (ly:msg " parts). LYHELP for commands; LYINIT when needed." " peces). LYHELP per ordres; LYINIT quan calgui.")))
 (princ)

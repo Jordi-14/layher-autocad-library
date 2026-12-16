@@ -17,6 +17,35 @@ LayherSnap és un projecte comunitari independent per treballar amb bastides mod
 
 Els noms de totes les ordres són en anglès. Amb `LYLANG` pots canviar els missatges entre anglès (predeterminat) i català.
 
+## Dibuixa com amb LINE: `LYLINE`
+
+1. Selecciona una vista **paral·lela** en planta, alçat o isomètrica (isomètrica per als tres eixos).
+2. Executa `LYLINE` i escull el primer punt. Pots fer servir l'entrada normal de coordenades i les referències a objectes.
+3. Mou el cursor cap al següent punt. Una línia i una creu verdes mostren l'extrem vàlid més proper; les malles lleugeres també es previsualitzen en fils de color cian. A la línia d'ordres apareixen el codi i la longitud.
+4. Fes clic per inserir el bloc real, sense escalar-lo. El punt final ajustat es converteix en el següent origen i pots continuar dibuixant.
+5. Prem Enter o Esc per acabar.
+
+La graella es genera entorn del primer punt, amb les dimensions disponibles al catàleg, la direcció horitzontal de l'eix X de l'UCS i la vertical del món. Els travessers segueixen els eixos de la graella i les diagonals verticals els plans verticals corresponents. El cursor es compara amb els extrems projectats: sempre s'escull una peça existent, mai una longitud inventada. Els blocs `DEMO-` de prova queden exclosos d'aquesta ordre.
+
+| Tecla durant LYLINE | Acció |
+| --- | --- |
+| A | Automàtic: muntants, travessers i diagonals disponibles |
+| H | Travessers horitzontals |
+| V | Muntants verticals |
+| D | Diagonals verticals |
+| P | Diagonals en planta, si el catàleg inclou una peça compatible |
+| Tab | Alternar referències amb el mateix extrem exacte |
+| F | Desar la referència actual com a preferida per a aquesta família i mida |
+| Enter / Esc | Acabar |
+
+En una vista en planta no es poden distingir canvis d'alçada. Per a muntants i diagonals verticals, empra una vista isomètrica o d'alçat. Pots girar l'UCS respecte de la vertical per canviar la direcció de la graella en planta. Només s'ofereixen diagonals en planta quan existeix una peça amb longitud compatible amb dos travessers ortogonals; de moment el catàleg públic té diagonals verticals, no en planta. Tubs i accessoris es mantenen com a ordres separades. És una eina de col·locació geomètrica, no de verificació de connexions físiques ni de muntatge.
+
+### Defineix les teves peces preferides
+
+Quan diverses peces tinguin el mateix extrem vàlid, prem **Tab** per escollir la que vols i després **F** per desar-la com a preferida. La pròxima vegada que dibuixis aquella mida, apareixerà primer. Cada família i mida té la seva preferència (en diagonals, tant l'amplada com l'alçada). Les preferències es desen a la configuració local d'AutoCAD; no modifiquen el catàleg ni les preferències d'altres usuaris.
+
+Executa `LYDEFAULT` per consultar les preferències i definir-ne una pel codi exacte de peça. Introdueix `-CODI` per restablir la preferència d'aquella mida, o prem Enter per sortir. Sempre pots alternar variants amb Tab.
+
 ## Catàleg CAD — 80 definicions
 
 Consulta el [catàleg CSV](../CAD/catalog.csv), amb 74 models de dimensions nominals. Els sis blocs `DEMO-` continuen disponibles.
@@ -53,6 +82,8 @@ També pots carregar una definició amb `LYLOAD` i inserir-la amb l'ordre nativa
 
 | Ordre | Funció |
 | --- | --- |
+| `LYLINE` | Dibuixar una cadena de peces del catàleg amb ajust i previsualització |
+| `LYDEFAULT` | Consultar, definir o restablir peces preferides per família i mida |
 | `LYSETROOT` | Seleccionar la carpeta de la biblioteca |
 | `LYLANG` | Triar anglès o català |
 | `LYINFO`, `LYLIST`, `LYHELP`, `LYFIND` | Informació, llista, ajuda i cerca |
@@ -71,6 +102,6 @@ La biblioteca està pensada per créixer amb la comunitat. Consulta [les instruc
 
 ## Estat del projecte
 
-La versió comunitària portable utilitza AutoLISP natiu i ha passat comprovacions estàtiques. Encara cal provar-la interactivament en AutoCAD per a macOS i Windows. Les comprovacions geomètriques són per al dibuix i la visualització: no són càlcul estructural, comprovació de càrregues, certificació de muntatge ni llista de compra certificada. Consulta la documentació vigent del fabricant i personal tècnic qualificat.
+La versió comunitària portable utilitza AutoLISP natiu i ha passat comprovacions estàtiques. El nucli geomètric de LYLINE ha passat comprovacions independents. Encara cal provar-lo interactivament en AutoCAD per a macOS i Windows, inclòs el seguiment del cursor i la previsualització. Les comprovacions geomètriques són per al dibuix i la visualització: no són càlcul estructural, comprovació de càrregues, certificació de muntatge ni llista de compra certificada. Consulta la documentació vigent del fabricant i personal tècnic qualificat.
 
 Projecte comunitari independent, sense afiliació ni aval de Layher o Autodesk. Publicat amb [llicència MIT](../LICENSE).

@@ -17,6 +17,35 @@ LayherSnap is an independent community project for working with modular scaffold
 
 All command names are in English. Use `LYLANG` to switch the prompts and messages between English (default) and Catalan.
 
+## Draw like LINE: `LYLINE`
+
+1. Choose a **parallel** plan, elevation or isometric view (use isometric for all three axes).
+2. Run `LYLINE` and pick the first point. Normal point entry and object snaps apply to that point.
+3. Move the cursor towards the next point. A green centreline and target show the nearest valid endpoint; smaller meshes also show a temporary cyan wireframe. The selected part code and length appear in the command line.
+4. Click to insert the actual, unscaled block. The snapped endpoint becomes the next starting point, so you can keep drawing.
+5. Press Enter or Esc to finish.
+
+The grid is built around the starting point using the available catalog dimensions, the horizontal direction of UCS X and world vertical. Ledgers follow the grid axes; vertical diagonals follow the vertical planes along those axes. The cursor is compared against the projected endpoints, so a nearly matching position selects an existing part, never a custom-length bar. Demonstration-only `DEMO-` parts are excluded from this command.
+
+| Key during LYLINE | Action |
+| --- | --- |
+| A | Automatic: standards, ledgers and available diagonals |
+| H | Horizontal ledgers |
+| V | Vertical standards |
+| D | Vertical diagonals |
+| P | Plan diagonals if the library contains a matching part |
+| Tab | Cycle part references with the same exact endpoint |
+| F | Save the current reference as favorite for this family and size |
+| Enter / Esc | Finish |
+
+A top view cannot distinguish elevation changes. Use an isometric or elevation view for verticals and vertical diagonals; use a WCS-aligned grid or rotate UCS around vertical for a different plan direction. Plan diagonals are only offered if an existing catalog plan diagonal matches two orthogonal ledger spans. The current public catalog has vertical diagonals, not plan diagonal definitions. Tubes and other accessories remain separate commands. This is a geometric placement tool, not a check of physical connection or assembly feasibility.
+
+### Set your preferred parts
+
+When several parts have the same valid endpoint, press **Tab** to select the one you want, then press **F** to save it as the default. Next time you draw that size, your favorite appears first. Each family and size has its own preference (for diagonals, both span and rise). Preferences persist in your local AutoCAD settings; they do not change the catalog or other users' defaults.
+
+Run `LYDEFAULT` to view saved favorites and set one by exact part code. Enter `-CODE` to reset the preference for that part's size, or press Enter to exit. You can still use Tab to choose another variant whenever you like.
+
 ## CAD block catalog — 80 definitions
 
 Browse the [catalog CSV](CAD/catalog.csv) for 74 nominal CAD layout models and their dimensions. Six additional `DEMO-` blocks remain available for testing.
@@ -53,6 +82,8 @@ You can also load a definition using `LYLOAD` and insert it using AutoCAD's nati
 
 | Command | Purpose |
 | --- | --- |
+| `LYLINE` | Draw a chain of catalog-constrained parts with a live snap preview |
+| `LYDEFAULT` | View, set or reset default references by family and size |
 | `LYSETROOT` | Select the library folder |
 | `LYLANG` | Choose English or Catalan |
 | `LYINFO`, `LYLIST`, `LYHELP`, `LYFIND` | Library information, part list, help and search |
@@ -71,6 +102,6 @@ This library is designed to grow with community contributions. Read [CONTRIBUTIN
 
 ## Project status
 
-The portable community edition uses native AutoLISP and has undergone static file checks. Interactive testing on AutoCAD for macOS and Windows is still needed. Geometry and connection checks are for CAD layout and visualization only, not structural design, load calculations, safe assembly or purchasing certification. Consult the current manufacturer documentation and qualified technical personnel for those purposes.
+The portable community edition uses native AutoLISP and has undergone static file checks. The LYLINE geometry kernel has passed independent checks. Interactive testing on AutoCAD for macOS and Windows, including pointer tracking and wireframe previews, is still needed. Geometry and connection checks are for CAD layout and visualization only, not structural design, load calculations, safe assembly or purchasing certification. Consult the current manufacturer documentation and qualified technical personnel for those purposes.
 
 Independent community project, not affiliated with or endorsed by Layher or Autodesk. Published under the [MIT license](LICENSE).
