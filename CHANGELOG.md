@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.2
+
+- Correct nominal connection spacings to exact modular dimensions; add separate metric ledger series and documented EV100/EV104 vertical and plan-brace layouts. 101 schematic nominal models + 6 demo models.
+- `LYDEFAULT` supports EV104 stage favorites and persistent SYSTEM/METRIC/BOTH grids; `LYLINE` allows E/M/B overrides per chain. Plan diagonals require explicit compatible bay pairs.
+- Tighten geometric connection tolerance to 0.1 mm while retaining a 3 mm cursor-pick tolerance. Old rounded blocks are recognized and flagged without redefining their geometry; no automatic migration or scaling.
+- Rebuild unique connection markers after a completed LYLINE chain.
+- Update generated CSV/DXF/LYB files and regression tests (exact grid, legacy, non-overlapping family filters, plan-brace pairs, profile, and 16-block cube). Interactive AutoCAD testing remains required.
+
 ## 0.3.1
 
 - Fix standard AutoCAD 2026 for Mac `INSERT` references reporting DXF row/column counts of zero. Accept absent, zero or one; reject actual arrays and non-unit scales.

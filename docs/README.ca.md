@@ -6,6 +6,16 @@ LayherSnap és un projecte comunitari independent per treballar amb bastides mod
 
 **Ajuda a fer créixer la biblioteca!** Hi trobes a faltar un muntant, travesser, diagonal, plataforma o accessori? Obre una [petició de peça](https://github.com/Jordi-14/layher-autocad-library/issues/new?template=component_request.md) o envia una pull request.
 
+## v0.3.2 — Cotes exactes i famílies de graella
+
+Les cotes comercials arrodonides (p. ex., 2,07 m) ja no determinen la geometria. Les separacions horitzontals entre eixos són 732, 1036, 1088, 1286, 1400, 1572, 2072, 2572 i 3072 mm. La sèrie mètrica separada inclou 500, 1000, 1500, 2000, 2500 i 3000 mm. Els muntants mantenen les seves alçades mètriques i rosetes cada 500 mm. Les sis diagonals en planta tenen parelles de mòduls definides explícitament.
+
+**Actualització:** instal·la aquesta versió en una carpeta nova (no sobreescriguis una altra edició); carrega-la amb APPLOAD, executa LYSETROOT i comprova LYINFO. Els codis i noms de bloc amb cotes corregides canvien (`MOD-H-2070` → `MOD-H-2072`, etc.). Els blocs antics inserits es reconeixen com a LEGACY i LYCHECK els marca; no es modifiquen ni s'escalen. Replanteja'ls amb les noves cotes, després executa LYREFRESH. No barregis les dues edicions.
+
+**Preset d'escenari:** `LYDEFAULT` → `EV104` desa la graella SYSTEM i nou preferències, inclosos muntants d'1 i 1,5 m sense espiga esquemàtica, 2 i 4 m amb espiga, travesser 2072, diagonals verticals 2072 × 1000/1500/2000 i diagonal en planta 2072 × 2072. `LYDEFAULT` → `METRIC`, `SYSTEM` o `BOTH` tria la graella persistent. Les preferències no prohibeixen altres longituds de la mateixa família.
+
+Les cotes són d'implantació entre nodes; les malles de caps, tubs, plataformes i espigues continuen sent esquemàtiques, no models de fabricació. Vegeu [fonts de dimensions](DIMENSIONS.ca.md).
+
 ## v0.3.1 — Correcció de connexions a AutoCAD Mac
 
 Es reconeixen els blocs normals quan AutoCAD retorna zero files o columnes (grups DXF 70/71). Els arrays i les escales no unitàries es continuen rebutjant. La selecció acaba si no hi ha cap node compatible i, si falla la preparació de capes, l'ordre s'atura amb un missatge clar. `LYINFO` mostra la versió. Executa `LYREFRESH` en un dibuix existent després de carregar 0.3.1. No carreguis més d'una edició de LayherSnap en el mateix dibuix.
@@ -38,11 +48,12 @@ La graella es genera entorn del primer punt, amb les dimensions disponibles al c
 | V | Muntants verticals |
 | D | Diagonals verticals |
 | P | Diagonals en planta, si el catàleg inclou una peça compatible |
+| E / M / B | Canviar la graella d’aquesta cadena: SYSTEM / METRIC / BOTH |
 | Tab | Alternar referències amb el mateix extrem exacte |
 | F | Desar la referència actual com a preferida per a aquesta família i mida |
 | Enter / Esc | Acabar |
 
-En una vista en planta no es poden distingir canvis d'alçada. Per a muntants i diagonals verticals, empra una vista isomètrica o d'alçat. Pots girar l'UCS respecte de la vertical per canviar la direcció de la graella en planta. Només s'ofereixen diagonals en planta quan existeix una peça amb longitud compatible amb dos travessers ortogonals; de moment el catàleg públic té diagonals verticals, no en planta. Tubs i accessoris es mantenen com a ordres separades. És una eina de col·locació geomètrica, no de verificació de connexions físiques ni de muntatge.
+En una vista en planta no es poden distingir canvis d'alçada. Per a muntants i diagonals verticals, empra una vista isomètrica o d'alçat. Pots girar l'UCS respecte de la vertical per canviar la direcció de la graella en planta. Només s'ofereixen diagonals en planta quan existeix una peça amb longitud compatible amb dos travessers ortogonals; la versió 0.3.2 inclou sis combinacions de diagonals en planta. Tubs i accessoris es mantenen com a ordres separades. És una eina de col·locació geomètrica, no de verificació de connexions físiques ni de muntatge.
 
 ### Defineix les teves peces preferides
 
@@ -50,21 +61,22 @@ Quan diverses peces tinguin el mateix extrem vàlid, prem **Tab** per escollir l
 
 Executa `LYDEFAULT` per consultar les preferències i definir-ne una pel codi exacte de peça. Introdueix `-CODI` per restablir la preferència d'aquella mida, o prem Enter per sortir. Sempre pots alternar variants amb Tab.
 
-## Catàleg CAD — 80 definicions
+## Catàleg CAD — 107 definicions
 
-Consulta el [catàleg CSV](../CAD/catalog.csv), amb 74 models de dimensions nominals. Els sis blocs `DEMO-` continuen disponibles.
+Consulta el [catàleg CSV](../CAD/catalog.csv), amb 101 models de dimensions nominals. Els sis blocs `DEMO-` continuen disponibles.
 
 | Família | Models nominals |
 | --- | ---: |
 | Muntants amb/sense espiga esquemàtica | 14 |
-| Travessers | 6 |
-| Diagonals | 18 |
+| Travessers | 15 |
+| Diagonals | 26 |
+| Diagonals en planta | 6 |
 | Tubs | 8 |
-| Plataformes | 18 |
-| Sòcols | 6 |
+| Plataformes | 21 |
+| Sòcols | 7 |
 | Collar inicial | 1 |
 | Gats de base esquemàtics | 3 |
-| **Total nominal** | **74** |
+| **Total nominal** | **101** |
 
 Obre [LayherSnap-Nominal-Catalog.dxf](../CAD/LayherSnap-Nominal-Catalog.dxf) per veure els blocs 3D amb nom i [LayherSnap-Connection-Demo.dxf](../CAD/LayherSnap-Connection-Demo.dxf) per inspeccionar un exemple de connexió geomètrica. La geometria està en mil·límetres; configura INSUNITS = 4 en obrir un DXF R12. Pots fer servir INSERT, WBLOCK i DesignCenter/Tool Palettes quan estiguin disponibles.
 

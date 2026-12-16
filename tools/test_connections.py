@@ -10,18 +10,19 @@ from test_lyline_kernel import BUILTIN, GLOBAL, FUN, Sym, parse, seq, call, trut
 root = Path(__file__).resolve().parents[1]
 forms = parse((root / 'LayherSnap.lsp').read_text())
 names = {'ly:val', 'ly:unit', 'ly:positive', 'ly:world', 'ly:ports', 'ly:ros',
-         'ly:near', 'ly:pick', 'ly:code', 'ly:nodes', 'ly:layer', 'ly:layers', 'ly:ready'}
+         'ly:near', 'ly:pick', 'ly:code', 'ly:spec', 'ly:compatible', 'ly:nodes', 'ly:layer', 'ly:layers', 'ly:ready'}
 env = [GLOBAL]
 for f in forms:
     if f[0] == 'defun' and f[1] in names:
         seq([f], env)
-    elif f[0] == 'setq' and f[1] == 'ly:specs':
+    elif f[0] == 'setq' and f[1] in ('ly:specs','ly:legacy-specs','ly:tol'):
         seq([f], env)
 # The small evaluator represents ordinary lists as Python lists. Tuple pairs
 # here model DXF dotted pairs, whose cdr is a scalar rather than a list.
 old_cdr = BUILTIN['cdr']
 BUILTIN['cdr'] = lambda x: x[1] if isinstance(x, tuple) else old_cdr(x)
 BUILTIN['strcase'] = str.upper
+BUILTIN['append'] = lambda *seq: sum((list(s or []) for s in seq), [])
 BUILTIN['/='] = lambda a, b: a != b
 BUILTIN['trans'] = lambda point, *args: point
 BUILTIN['prompt'] = lambda text: None
@@ -43,13 +44,13 @@ for d in ([(70, 2)], [(71, 3)], [(70, -1)], [(41, 2.)], [(42, 0.)], [(43, .5)]):
 check(run('ly:unit', [(41, -1.)]), 'unit mirror remains supported')
 check(not truth(run('ly:positive', [(41, -1.)])), 'mirror still reported')
 
-corners = [(0, 0), (2070, 0), (2070, 2070), (0, 2070)]
+corners = [(0, 0), (2072, 0), (2072, 2072), (0, 2072)]
 placements = []
 for x,y in corners:
     placements += [('MOD-COLLAR', [x,y,0], 0), ('MOD-V-2000', [x,y,100], 0)]
 for z in (0, 2000):
     for (x,y),(xx,yy) in zip(corners,corners[1:]+corners[:1]):
-        placements.append(('MOD-H-2070', [x,y,z], math.atan2(yy-y,xx-x)))
+        placements.append(('MOD-H-2072', [x,y,z], math.atan2(yy-y,xx-x)))
 items=[]
 for i,(code,pos,ang) in enumerate(placements):
     spec=run('ly:code', code)
@@ -59,12 +60,18 @@ for i,(code,pos,ang) in enumerate(placements):
     assert run('ly:unit', data)
     items.append([str(i),data,spec,run('ly:ports', str(i),data,spec)])
 nodes=run('ly:nodes', items); ros=run('ly:ros', nodes)
-check(len(items)==16, 'nominal cube: 16 unscaled INSERTs')
+check(len(items)==16, 'precise cube: 16 unscaled INSERTs')
 check(len({tuple(round(v,5) for v in node[0]) for node in nodes})==28, '28 unique snap coordinates')
 ends=[n for n in nodes if n[1]=='END']; bottoms=[n for n in nodes if n[1]=='BOTTOM']
 check(len(ends)==16 and all(run('ly:near', q, ros, 'ROS', e) for q,_,e in ends),'all 16 ledger endpoints find a matching ROS')
 check(len(bottoms)==4 and all(run('ly:near', q, nodes, 'TOP', e) for q,_,e in bottoms),'all 4 standards find a matching TOP')
 
+check(run('ly:spec','LY_MOD_H_2070')[8]=='LEGACY','legacy drawing geometry is recognized without redefining')
+check(not run('ly:code','MOD-H-2070'),'legacy code unavailable for new insertions')
+check(not run('ly:compatible',['H'],2070,0),'rounded 2070 mm is not accepted as a 2072 mm connection')
+check([s[0] for s in run('ly:compatible',['H'],2072,0)]==['MOD-H-2072'],'exact 2072 mm ledger selected')
+check([s[0] for s in run('ly:compatible',['H'],2000,0)]==['MOD-H-2000'],'exact 2000 mm metric ledger selected')
+check(not run('ly:near',[2070,0,0],ros,'ROS',None),'2 mm gap fails strict geometry check')
 # A missing or wrong-kind marker must return before getpoint can be invoked.
 def unexpected_prompt(*args):
     raise AssertionError('getpoint called without compatible markers')

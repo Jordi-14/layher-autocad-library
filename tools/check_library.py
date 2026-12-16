@@ -4,7 +4,10 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 src = (root / "LayherSnap.lsp").read_text()
-specs = re.findall(r'^\s*\("([^"]+)"\s+"([^"]+)"\s+"([BVHDPTRE])"\s', src, re.M)
+spec_pattern = r'^\s*\("([^"]+)"\s+"([^"]+)"\s+"([BVHDPTRE])"\s'
+specs = re.findall(spec_pattern, src.split('; BEGIN LEGACY SPECS')[0], re.M)
+legacy = re.findall(spec_pattern, src.split('; BEGIN LEGACY SPECS')[1].split('; END LEGACY SPECS')[0], re.M)
+assert legacy and not ({r[0] for r in legacy} & {r[0] for r in specs}), 'Legacy names must not overlap new selectable catalog'
 assert specs, "No specifications found"
 codes = {code for code, _, _ in specs}
 names = {name for _, name, _ in specs}

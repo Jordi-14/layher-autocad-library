@@ -13,7 +13,15 @@ ROOT = Path(__file__).resolve().parents[1]
 BLOCS = ROOT / "Blocs"
 CAD = ROOT / "CAD"
 CAD.mkdir(exist_ok=True)
-SPANS = (730, 1090, 1570, 2070, 2570, 3070)
+# Layher France 2021 Notice de montage, p. 19; DIBt Z-8.22-949.
+# Catalogue names (e.g. 2.07 m) are rounded, not connection-centre spacings.
+SYSTEM_SPANS = (732, 1036, 1088, 1286, 1400, 1572, 2072, 2572, 3072)
+METRIC_SPANS = (500, 1000, 1500, 2000, 2500, 3000)
+# The six original standard bay sizes plus 1.40 m and half bays.
+SPANS = (732, 1088, 1400, 1572, 2072, 2572, 3072)
+LEGACY_SPANS = (730, 1090, 1570, 2070, 2570, 3070)
+# Explicit manufacturer-listed stage plan-brace module pairs, not all combinations.
+PLAN_PAIRS = ((1036,1036),(1036,2072),(2072,2072),(2072,2572),(2572,2572),(2000,2000))
 STANDARDS = (500, 1000, 1500, 2000, 2500, 3000, 4000)
 DIAGONAL_RISES = (1000, 1500, 2000)
 TUBE_LENGTHS = (1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000)
@@ -86,10 +94,10 @@ def deck(length,width):
     return out
 
 parts=[]
-def add(code,kind,span,rise,spigot,en,ca,ports,mesh,group,dimensions):
+def add(code,kind,span,rise,spigot,en,ca,ports,mesh,group,dimensions,pair=None):
     name="LY_"+code.replace("-","_")
     parts.append(dict(code=code,name=name,kind=kind,span=span,rise=rise,spigot=spigot,
-                      description=f"{en} / {ca}",ports=ports,mesh=mesh,group=group,dimensions=dimensions))
+                      description=f"{en} / {ca}",ports=ports,mesh=mesh,group=group,dimensions=dimensions,pair=pair))
 
 add("MOD-COLLAR","B",0,100,0,"Starter collar","Collar inicial",
     [("ROS",(0,0,0)),("TOP",(0,0,100))],
@@ -103,24 +111,30 @@ for h in STANDARDS:
         ca=" amb espiga esquematica" if spigot else ""
         add(code,"V",0,h,spigot,f"Standard {h} mm{suffix}",f"Muntant {h} mm{ca}",ports,standard(h,spigot),
             "Standards / Muntants",f"{h} mm"+(" + spigot" if spigot else ""))
-for width in SPANS:
+for width in sorted(set(SYSTEM_SPANS + METRIC_SPANS)):
     add(f"MOD-H-{width}","H",width,0,0,f"Ledger {width} mm",f"Travesser {width} mm",
         [("END",(0,0,0)),("END",(width,0,0))],beam(width),"Ledgers / Travessers",f"{width} mm")
-for rise in DIAGONAL_RISES:
-    for width in SPANS:
-        add(f"MOD-D-{width}-{rise}","D",width,rise,0,f"Diagonal {width} x {rise} mm",f"Diagonal {width} x {rise} mm",
-            [("END",(0,0,0)),("END",(width,0,rise))],beam(width,rise),
+# Retain the previously modeled nominal bay/rise combinations and add the
+# documented EV100/EV104 stage braces. Geometry remains an envelope.
+for width,rise in sorted(set((w,h) for w in SPANS for h in DIAGONAL_RISES) |
+                         {(w,h) for w in (2000,2072) for h in (500,1000,1500,2000)}):
+    add(f"MOD-D-{width}-{rise}","D",width,rise,0,f"Diagonal {width} x {rise} mm",f"Diagonal {width} x {rise} mm",
+        [("END",(0,0,0)),("END",(width,0,rise))],beam(width,rise),
             "Diagonals / Diagonals",f"{width} x {rise} mm")
+for a,b in PLAN_PAIRS:
+    w=round(math.hypot(a,b),6)
+    add(f"MOD-P-{a}-{b}","P",w,0,0,f"Plan brace {a} x {b} mm",f"Diagonal en planta {a} x {b} mm",
+        [("END",(0,0,0)),("END",(w,0,0))],beam(w),"Plan braces / Diagonals en planta",f"{a} x {b} mm",pair=(a,b))
 for length in TUBE_LENGTHS:
     add(f"MOD-T-{length}","T",length,0,0,f"Tube {length} mm",f"Tub {length} mm",
         [("END",(0,0,0)),("END",(length,0,0))],
         cylinder((0,0,0),(length,0,0),24.15,16),"Tubes / Tubs",f"{length} mm")
 for width in DECK_WIDTHS:
     for length in SPANS:
-        add(f"MOD-DECK-{width}-{length}","R",0,0,0,f"Deck {width} x {length} mm",f"Plataforma {width} x {length} mm",
+        add(f"MOD-DECK-{width}-{length}","R",0,0,0,f"Deck bay envelope {width} x {length} mm",f"Envolupant plataforma {width} x {length} mm",
             [],deck(length,width),"Decks / Plataformes",f"{width} x {length} mm")
 for length in SPANS:
-    add(f"MOD-TOE-{length}","R",0,0,0,f"Toe board {length} mm",f"Socol {length} mm",
+    add(f"MOD-TOE-{length}","R",0,0,0,f"Toe board bay envelope {length} mm",f"Envolupant socol {length} mm",
         [],box((0,-18,0),(length,18,150)),"Toe boards / Socols",f"{length} mm")
 for length in (200,400,600):
     mesh=box((-75,-75,0),(75,75,8))+cylinder((0,0,8),(0,0,length),19,16)
@@ -135,6 +149,9 @@ def ly_point(code,p): return f"({code} {' '.join(fmt(v) for v in p)})"
 def ly_face(face):
     face=list(face)+[face[-1]]*(4-len(face))
     return '((0 . "3DFACE") (8 . "0") '+' '.join(ly_point(10+i,p) for i,p in enumerate(face))+' (70 . 0))'
+expected={p["name"] for p in parts}
+for old in BLOCS.glob("LY_MOD_*.lyb"):
+    if old.stem not in expected: old.unlink()
 for part in parts:
     faces=part["mesh"]
     (BLOCS/(part["name"]+".lyb")).write_text(f'("{part["name"]}" {len(faces)})\n'+'\n'.join(map(ly_face,faces))+'\n',encoding="ascii")
@@ -142,7 +159,8 @@ for part in parts:
 def specification(part):
     a=part
     ports=" ".join(f'("{kind}" ({" ".join(map(fmt,p))}))' for kind,p in a["ports"])
-    return f' ("{a["code"]}" "{a["name"]}" "{a["kind"]}" {a["span"]} {a["rise"]} {a["spigot"]} "{a["description"]}" ({ports}) "NOMINAL")'
+    pair = f' ({a["pair"][0]} {a["pair"][1]})' if a["pair"] else ""
+    return f' ("{a["code"]}" "{a["name"]}" "{a["kind"]}" {a["span"]} {a["rise"]} {a["spigot"]} "{a["description"]}" ({ports}) "NOMINAL"{pair})'
 
 lisp=ROOT/"LayherSnap.lsp"
 source=lisp.read_text()
@@ -154,6 +172,21 @@ if begin in source:
 else:
     marker="))\n; All geometric input"
     source=source.replace(marker,text+"\n"+marker,1)
+legacy=[]
+for w in LEGACY_SPANS:
+    legacy.append((f"MOD-H-{w}","H",w,0,[("END",(0,0,0)),("END",(w,0,0))]))
+    for h in DIAGONAL_RISES:
+        legacy.append((f"MOD-D-{w}-{h}","D",w,h,[("END",(0,0,0)),("END",(w,0,h))]))
+    for width in DECK_WIDTHS: legacy.append((f"MOD-DECK-{width}-{w}","R",0,0,[]))
+    legacy.append((f"MOD-TOE-{w}","R",0,0,[]))
+legacy_lines=[]
+for code,k,w,h,ports in legacy:
+    nodes=" ".join(f'(\"{kind}\" ({" ".join(map(fmt,p))}))' for kind,p in ports)
+    legacy_lines.append(f' ("{code}" "LY_{code.replace("-","_")}" "{k}" {w} {h} 0 "Legacy rounded v0.3.1 / Antiga cota arrodonida" ({nodes}) "LEGACY")')
+lo="; BEGIN LEGACY SPECS"; hi="; END LEGACY SPECS"
+legacy_text=lo+"\n(setq ly:legacy-specs '(\n"+"\n".join(legacy_lines)+"\n))\n"+hi
+if lo in source: source=source[:source.index(lo)]+legacy_text+source[source.index(hi)+len(hi):]
+else: source=source.replace('; All geometric input',legacy_text+'\n; All geometric input',1)
 lisp.write_text(source)
 with (CAD/"catalog.csv").open("w",encoding="utf-8",newline="") as stream:
     writer=csv.writer(stream, lineterminator='\n')
@@ -200,7 +233,7 @@ class DXF:
 
 # Grouped catalog: each model has its own insert and editable block definition.
 catalog=DXF(CAD/"LayherSnap-Nominal-Catalog.dxf")
-catalog.begin(((-900,-50000,-100),(39500,2000,4500)))
+catalog.begin(((-900,-75000,-100),(39500,2000,4500)))
 catalog.start("BLOCKS")
 for p in parts: catalog.block(p)
 catalog.end();catalog.start("ENTITIES")
@@ -222,18 +255,18 @@ catalog.done()
 
 # One unassembled layout example (not a scaffold design for construction).
 sample=DXF(CAD/"LayherSnap-Connection-Demo.dxf")
-used={p["code"]:p for p in parts if p["code"] in {"MOD-V-2000","MOD-H-2570","MOD-H-1090","MOD-D-2570-1500","MOD-DECK-320-2570"}}
+used={p["code"]:p for p in parts if p["code"] in {"MOD-V-2000","MOD-H-2572","MOD-H-1088","MOD-D-2572-1500","MOD-DECK-320-2572"}}
 sample.begin(((-800,-1200,0),(3400,2000,2200)))
 sample.start("BLOCKS")
 for p in used.values(): sample.block(p)
 sample.end();sample.start("ENTITIES")
-for x in (0,2570):
-    for y0 in (0,1090): sample.insert("LY_MOD_V_2000",(x,y0,0))
+for x in (0,2572):
+    for y0 in (0,1088): sample.insert("LY_MOD_V_2000",(x,y0,0))
 for z in (400,1900):
-    for y0 in (0,1090): sample.insert("LY_MOD_H_2570",(0,y0,z))
-    for x in (0,2570): sample.insert("LY_MOD_H_1090",(x,0,z),90)
-sample.insert("LY_MOD_D_2570_1500",(0,0,400))
-for y0 in (225,545,865): sample.insert("LY_MOD_DECK_320_2570",(0,y0,1950))
+    for y0 in (0,1088): sample.insert("LY_MOD_H_2572",(0,y0,z))
+    for x in (0,2572): sample.insert("LY_MOD_H_1088",(x,0,z),90)
+sample.insert("LY_MOD_D_2572_1500",(0,0,400))
+for y0 in (225,545,865): sample.insert("LY_MOD_DECK_320_2572",(0,y0,1950))
 sample.label((0,-700,0),"CAD GEOMETRY DEMO / EXEMPLE GEOMETRIC",130)
 sample.label((0,-950,0),"NOT AN ASSEMBLY DESIGN / NO ES UN PROJECTE DE MUNTATGE",85)
 sample.done()

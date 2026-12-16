@@ -6,6 +6,16 @@ LayherSnap is an independent community project for working with modular scaffold
 
 **Help build the library!** Missing a standard, ledger, diagonal, platform or accessory? Open a [component request](https://github.com/Jordi-14/layher-autocad-library/issues/new?template=component_request.md) or submit a pull request.
 
+## v0.3.2 — Exact grid dimensions and separate bay families
+
+Rounded catalogue labels (e.g. 2.07 m) no longer define the connection geometry. System bay centres are 732, 1036, 1088, 1286, 1400, 1572, 2072, 2572 and 3072 mm. The separate metric series includes 500, 1000, 1500, 2000, 2500 and 3000 mm. Standard heights and 500 mm rosette intervals are unchanged. Six plan braces use explicit bay pairs.
+
+**Upgrade:** install this release in a new folder (do not overwrite another edition), APPLOAD the LSP, run LYSETROOT and confirm LYINFO. Corrected part/block names change (`MOD-H-2070` → `MOD-H-2072`, etc.). Existing rounded blocks are recognized as LEGACY and flagged by LYCHECK; they are never automatically redefined or scaled. Replace and reposition legacy instances on the corrected grid, then run LYREFRESH. Do not mix editions.
+
+**Stage preset:** `LYDEFAULT` → `EV104` saves the SYSTEM grid and nine favorites: 1 and 1.5 m schematic standards without spigot, 2 and 4 m with spigot, 2072 ledger, 2072 × 1000/1500/2000 vertical diagonals, and 2072 × 2072 plan brace. `LYDEFAULT` → `METRIC`, `SYSTEM` or `BOTH` saves the grid filter. Favorites do not force one length across a family.
+
+Dimensions are layout connection-centre spacings, not exact manufacturing dimensions: head fittings, tubes, deck envelopes and spigots remain simplified. See [dimension sources](docs/DIMENSIONS.ca.md).
+
 ## v0.3.1 — AutoCAD Mac connection fix
 
 Normal block references are recognized when AutoCAD reports zero row/column counts (DXF groups 70/71). Arrays and non-unit scaling remain rejected. The picker exits immediately when a compatible marker does not exist, and layer preparation stops with a clear message if it fails. `LYINFO` now reports the version. Run `LYREFRESH` on an existing drawing after loading 0.3.1. Do not load multiple editions of LayherSnap in the same drawing.
@@ -38,11 +48,12 @@ The grid is built around the starting point using the available catalog dimensio
 | V | Vertical standards |
 | D | Vertical diagonals |
 | P | Plan diagonals if the library contains a matching part |
+| E / M / B | Switch grid for this chain: SYSTEM / METRIC / BOTH |
 | Tab | Cycle part references with the same exact endpoint |
 | F | Save the current reference as favorite for this family and size |
 | Enter / Esc | Finish |
 
-A top view cannot distinguish elevation changes. Use an isometric or elevation view for verticals and vertical diagonals; use a WCS-aligned grid or rotate UCS around vertical for a different plan direction. Plan diagonals are only offered if an existing catalog plan diagonal matches two orthogonal ledger spans. The current public catalog has vertical diagonals, not plan diagonal definitions. Tubes and other accessories remain separate commands. This is a geometric placement tool, not a check of physical connection or assembly feasibility.
+A top view cannot distinguish elevation changes. Use an isometric or elevation view for verticals and vertical diagonals; use a WCS-aligned grid or rotate UCS around vertical for a different plan direction. Plan diagonals are only offered if an existing catalog plan diagonal matches two orthogonal ledger spans. The public catalog includes six plan-brace module pairs. Tubes and other accessories remain separate commands. This is a geometric placement tool, not a check of physical connection or assembly feasibility.
 
 ### Set your preferred parts
 
@@ -50,21 +61,22 @@ When several parts have the same valid endpoint, press **Tab** to select the one
 
 Run `LYDEFAULT` to view saved favorites and set one by exact part code. Enter `-CODE` to reset the preference for that part's size, or press Enter to exit. You can still use Tab to choose another variant whenever you like.
 
-## CAD block catalog — 80 definitions
+## CAD block catalog — 107 definitions
 
-Browse the [catalog CSV](CAD/catalog.csv) for 74 nominal CAD layout models and their dimensions. Six additional `DEMO-` blocks remain available for testing.
+Browse the [catalog CSV](CAD/catalog.csv) for 101 nominal CAD layout models and their dimensions. Six additional `DEMO-` blocks remain available for testing.
 
 | Family | Nominal models |
 | --- | ---: |
 | Vertical standards (with/without schematic spigot) | 14 |
-| Ledgers | 6 |
-| Diagonals | 18 |
+| Ledgers | 15 |
+| Diagonals | 26 |
+| Plan braces | 6 |
 | Tubes | 8 |
-| Decks | 18 |
-| Toe boards | 6 |
+| Decks | 21 |
+| Toe boards | 7 |
 | Starter collar | 1 |
 | Base jack envelopes | 3 |
-| **Total nominal blocks** | **74** |
+| **Total nominal blocks** | **101** |
 
 Open [LayherSnap-Nominal-Catalog.dxf](CAD/LayherSnap-Nominal-Catalog.dxf) to browse the named 3D block definitions, or [LayherSnap-Connection-Demo.dxf](CAD/LayherSnap-Connection-Demo.dxf) to inspect a geometric connection example. The drawings use millimetre geometry; set INSUNITS to 4 after opening an R12 DXF. You can use native INSERT, WBLOCK and DesignCenter/Tool Palettes where supported.
 

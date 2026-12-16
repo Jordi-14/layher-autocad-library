@@ -31,7 +31,7 @@
     diag (ly:line-test-find "D2" '(2000.0 0.0 -1000.0) candidates)
     p (ly:line-test-find "P" '(1000.0 1000.0 0.0) candidates))
   (ly:line-test-assert (and h1 h2 h2b vdown diag p) "Catalogue candidates")
-  (ly:line-test-assert (= (length candidates) 30) "Only finite eligible orientations and sizes")
+  (ly:line-test-assert (= (length candidates) 26) "Only finite eligible orientations and sizes")
   (ly:line-test-assert (equal (nth 2 vdown) '(0.0 0.0 -2000.0) 0.00001) "Downward standard origin at lower end")
   (ly:line-test-assert (equal (nth 2 diag) '(2000.0 0.0 -1000.0) 0.00001) "Descending diagonal origin at lower end")
   (ly:line-test-assert (equal (abs (nth 3 diag)) pi 0.00001) "Descending diagonal rotation")
