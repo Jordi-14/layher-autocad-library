@@ -156,7 +156,7 @@ else:
     source=source.replace(marker,text+"\n"+marker,1)
 lisp.write_text(source)
 with (CAD/"catalog.csv").open("w",encoding="utf-8",newline="") as stream:
-    writer=csv.writer(stream)
+    writer=csv.writer(stream, lineterminator='\n')
     writer.writerow(["Code","Block","Family / Familia","Nominal dimensions / Mides nominals","Description / Descripcio","Status / Estat"])
     for p in parts:
         writer.writerow([p["code"],p["name"],p["group"],p["dimensions"],p["description"],"NOMINAL"])
