@@ -6,6 +6,10 @@ LayherSnap is an independent community project for working with modular scaffold
 
 **Help build the library!** Missing a standard, ledger, diagonal, platform or accessory? Open a [component request](https://github.com/Jordi-14/layher-autocad-library/issues/new?template=component_request.md) or submit a pull request.
 
+## v0.3.1 — AutoCAD Mac connection fix
+
+Normal block references are recognized when AutoCAD reports zero row/column counts (DXF groups 70/71). Arrays and non-unit scaling remain rejected. The picker exits immediately when a compatible marker does not exist, and layer preparation stops with a clear message if it fails. `LYINFO` now reports the version. Run `LYREFRESH` on an existing drawing after loading 0.3.1. Do not load multiple editions of LayherSnap in the same drawing.
+
 ## Getting started
 
 1. Download the [ZIP](https://github.com/Jordi-14/layher-autocad-library/archive/refs/heads/main.zip) and extract it to a folder.

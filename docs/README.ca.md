@@ -6,6 +6,10 @@ LayherSnap és un projecte comunitari independent per treballar amb bastides mod
 
 **Ajuda a fer créixer la biblioteca!** Hi trobes a faltar un muntant, travesser, diagonal, plataforma o accessori? Obre una [petició de peça](https://github.com/Jordi-14/layher-autocad-library/issues/new?template=component_request.md) o envia una pull request.
 
+## v0.3.1 — Correcció de connexions a AutoCAD Mac
+
+Es reconeixen els blocs normals quan AutoCAD retorna zero files o columnes (grups DXF 70/71). Els arrays i les escales no unitàries es continuen rebutjant. La selecció acaba si no hi ha cap node compatible i, si falla la preparació de capes, l'ordre s'atura amb un missatge clar. `LYINFO` mostra la versió. Executa `LYREFRESH` en un dibuix existent després de carregar 0.3.1. No carreguis més d'una edició de LayherSnap en el mateix dibuix.
+
 ## Com començar
 
 1. Descarrega el [ZIP](https://github.com/Jordi-14/layher-autocad-library/archive/refs/heads/main.zip) i descomprimeix-lo en una carpeta.

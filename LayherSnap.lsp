@@ -1,5 +1,6 @@
 ; LayherSnap Community — geometry only, not structural validation.
 ; Simplified demonstration and nominal layout pieces. Not real product references.
+(setq ly:version "0.3.1")
 (setq ly:specs '(
  ("DEMO-B" "LY_DEMO_B" "B" 0 100 0 "Demo collar / Collar de prova" (("ROS" (0 0 0)) ("TOP" (0 0 100))) "DEMO")
  ("DEMO-V" "LY_DEMO_V" "V" 0 1000 0 "Demo vertical / Muntant de prova" (("BOTTOM" (0 0 0)) ("TOP" (0 0 1000)) ("ROS" (0 0 400)) ("ROS" (0 0 900))) "DEMO")
@@ -94,11 +95,14 @@
 (defun ly:layername (k)
   (cond ((= k "V") "LY_MUNTANTS") ((= k "B") "LY_COLLARS") ((= k "H") "LY_TRAVESSERS") ((= k "R") "LY_REFERENCIA") ((= k "E") "LY_REFERENCIA") ((= k "T") "LY_TUBS") (T "LY_DIAGONALS")))
 (defun ly:layer (n c)
-  (if (not (tblsearch "LAYER" n))
-    (entmake (list '(0 . "LAYER") (cons 2 n) '(70 . 0) (cons 62 c) '(6 . "CONTINUOUS")))))
+  ; Never change an existing layer's settings or invoke the layer palette.
+  (or (tblsearch "LAYER" n)
+      (entmake (list '(0 . "LAYER") (cons 2 n) '(70 . 0) (cons 62 c) '(6 . "CONTINUOUS")))))
 (defun ly:layers ()
-  (ly:layer "LY_MUNTANTS" 8) (ly:layer "LY_COLLARS" 8)
-  (ly:layer "LY_TRAVESSERS" 8) (ly:layer "LY_DIAGONALS" 30) (ly:layer "LY_TUBS" 5) (ly:layer "LY_REFERENCIA" 9) (ly:layer "LY_NODES" 3) (ly:layer "LY_GUIES_EXT" 4))
+  (and (ly:layer "LY_MUNTANTS" 8) (ly:layer "LY_COLLARS" 8)
+       (ly:layer "LY_TRAVESSERS" 8) (ly:layer "LY_DIAGONALS" 30)
+       (ly:layer "LY_TUBS" 5) (ly:layer "LY_REFERENCIA" 9)
+       (ly:layer "LY_NODES" 3) (ly:layer "LY_GUIES_EXT" 4)))
 ; Universal library. Only the selected geometry is imported, using literal entity data.
 (setq ly:root (getenv "LAYHERSNAP_COMMUNITY_ROOT"))
 (if (null ly:root) (setq ly:root ""))
@@ -156,17 +160,21 @@
       (cond ((not s) (prompt (ly:msg "\nUnknown reference." "\nReferencia desconeguda.")))
             ((ly:ensure-block s) (prompt (strcat (ly:msg "\nBlock available for INSERT: " "\nBloc disponible per INSERT: ") (cadr s))))))) (princ))
 (defun c:LYINFO ()
-  (prompt (strcat "\nLayherSnap Community: " (itoa (length ly:specs)) (ly:msg " definitions | " " definicions | ") ly:root))
+  (prompt (strcat "\nLayherSnap Community v" ly:version ": " (itoa (length ly:specs)) (ly:msg " definitions | " " definicions | ") ly:root))
   (prompt (ly:msg "\nLYINIT configures connection markers and snaps on request. LYHELP lists commands." "\nLYINIT configura nodes i snaps Nomes quan ho demanes. LYHELP mostra ordres.")) (princ))
 (defun ly:ready ()
   (cond ((/= (getvar "TILEMODE") 1) (prompt (ly:msg "\nWork in model space (MODEL)." "\nTreballa a Model Space (MODEL).")) nil)
         ((not (member (getvar "INSUNITS") '(0 4))) (prompt (ly:msg "\nDrawing units are not millimetres. No automatic scaling. Check INSUNITS." "\nDibuix no configurat en mm. No es fara cap escalat automatic. Revisa INSUNITS.")) nil)
-        (T (ly:layers) T)))
-(defun ly:unit (d / sx sy sz n)
+        ((not (ly:layers)) (prompt (ly:msg "\nCould not prepare LayherSnap layers. Finish other active commands and try LYINIT again." "\nNo s'han pogut preparar les capes LayherSnap. Acaba les ordres actives i torna a executar LYINIT.")) nil)
+        (T T)))
+(defun ly:unit (d / sx sy sz)
   (setq sx (ly:val 41 d 1.0) sy (ly:val 42 d 1.0) sz (ly:val 43 d 1.0))
   (and (equal (abs sx) 1.0 0.00001) (equal (abs sy) 1.0 0.00001)
        (equal (abs sz) 1.0 0.00001)
-       (= (ly:val 70 d 1) 1) (= (ly:val 71 d 1) 1)))
+       ; Native, non-array INSERTs can omit these fields or return 0 or 1
+       ; (observed: AutoCAD 2026 for Mac returns 0 for both). Reject arrays.
+       (member (ly:val 70 d 1) '(0 1))
+       (member (ly:val 71 d 1) '(0 1))))
 (defun ly:positive (d)
   (and (> (ly:val 41 d 1.0) 0.0) (> (ly:val 42 d 1.0) 0.0) (> (ly:val 43 d 1.0) 0.0)))
 ; Exact local-to-WCS conversion including OCS, rotation and source mirrors.
@@ -200,16 +208,22 @@
       (progn (setq dd (distance p (car n)))
         (if (< dd bestd) (setq bestd dd best n)))))
   best)
-(defun ly:pick (msg nodes kind / p hit)
-  (setq p (getpoint msg))
-  (if p
-    (if (setq hit (ly:near (trans p 1 0) nodes kind nil)) (car hit)
-      (progn (prompt (ly:msg "\nNo matching marker within 3 mm. Run LYREFRESH and select a green point." "\nCap node compatible a menys de 3 mm. Refresca amb LYREFRESH i selecciona un punt verd.")) nil))))
+(defun ly:pick (msg nodes kind / p hit n eligible)
+  ; Do not leave an interactive picker running when no compatible ports exist.
+  (foreach n nodes (if (or (not kind) (= kind (cadr n))) (setq eligible (cons n eligible))))
+  (cond
+    ((not eligible)
+     (prompt (ly:msg "\nNo compatible markers yet. Insert the required parts, then run LYREFRESH." "\nEncara no hi ha nodes compatibles. Insereix les peces necessaries i executa LYREFRESH.")) nil)
+    ((setq p (getpoint msg))
+     (if (setq hit (ly:near (trans p 1 0) eligible kind nil)) (car hit)
+       (progn (prompt (ly:msg "\nNo matching marker within 3 mm. Run LYREFRESH and select a green point." "\nCap node compatible a menys de 3 mm. Refresca amb LYREFRESH i selecciona un punt verd.")) nil)))))
 (defun ly:new (s p ang / result e)
   (if (ly:ensure-block s)
     (setq result (entmake (list '(0 . "INSERT") (cons 8 (ly:layername (nth 2 s))) (cons 2 (cadr s))
     (cons 10 p) '(41 . 1.0) '(42 . 1.0) '(43 . 1.0) (cons 50 ang) '(210 0.0 0.0 1.0)))))
-  (if result (progn (setq e (entlast)) (ly:mark-piece e s) e)))
+  (if result
+    (progn (setq e (entlast)) (ly:mark-piece e s) e)
+    (progn (prompt (ly:msg "\nBlock not inserted. Check the library root and layer status." "\nBloc no inserit. Revisa la ruta de la biblioteca i l'estat de les capes.")) nil)))
 (defun ly:point (p)
   (entmake (list '(0 . "POINT") '(8 . "LY_NODES") (cons 10 p))))
 (defun ly:point-kind (p)
@@ -299,8 +313,8 @@
       (if (member mode '("Stack" "Apilar"))
         (progn (setq nodes (ly:nodes (ly:items))) (setq p (ly:pick (ly:msg "\nTOP marker of standard/collar: " "\nNode TOP de muntant/collar: ") nodes "TOP")))
         (if (setq p (getpoint (ly:msg "\nBottom centre of standard (mm): " "\nCentre inferior del muntant (mm): "))) (setq p (trans p 1 0))))
-      (if p
-        (progn (ly:new s p 0.0)
+      (if (and p (ly:new s p 0.0))
+        (progn
           (if (member mode '("Stack" "Apilar")) (prompt (ly:msg "\nNominal position matched. Verify connection hardware and assembly compatibility." "\nCota nominal correcta. Verifica espiga, passador i compatibilitat de muntatge.")))))))
   (princ))
 (defun ly:az (v) (atan (cadr v) (car v)))
@@ -330,7 +344,7 @@
             w (sqrt (+ (* (car v) (car v)) (* (cadr v) (cadr v)))))
       (if (<= (abs (caddr v)) ly:tol)
         (if (setq s (ly:choose (ly:compatible '("H") w 0.0)))
-          (progn (ly:new s a (ly:az v))
+          (if (ly:new s a (ly:az v))
             (prompt (strcat (ly:msg "\nLedger " "\nTravesser ") (car s) (ly:msg " fixed length; not scaled." " de longitud fixa; no escalat.")))))
         (prompt (ly:msg "\nRejected: choose two connection markers at the same elevation (3 mm tolerance)." "\nRebutjat: calen dues rosetes a la mateixa cota (tolerancia 3 mm)."))))) (princ))
 (defun ly:diag-select (width h)
@@ -342,7 +356,7 @@
       (if (< (caddr b) (caddr a)) (setq tmp a a b b tmp))
       (setq v (mapcar '- b a) h (abs (caddr v)) w (sqrt (+ (* (car v) (car v)) (* (cadr v) (cadr v)))))
       (if (setq s (ly:diag-select w h))
-        (progn (ly:new s a (ly:az v))
+        (if (ly:new s a (ly:az v))
           (prompt (ly:msg "\nFixed diagonal. Verify orientation and clearance." "\nDiagonal fixa. Verifica costat I/E i interferencies de caps.")) )))) (princ))
 (defun c:LYPART (/ code s p q v a)
   (if (ly:ready)
@@ -781,5 +795,5 @@
   (princ))
 ; END LYLINE
 
-(prompt (strcat (ly:msg "\nLayherSnap Community loaded (" "\nLayherSnap Community carregat (") (itoa (length ly:specs)) (ly:msg " parts). LYHELP for commands; LYINIT when needed." " peces). LYHELP per ordres; LYINIT quan calgui.")))
+(prompt (strcat "\nLayherSnap Community v" ly:version (ly:msg " loaded (" " carregat (") (itoa (length ly:specs)) (ly:msg " parts). LYHELP for commands; LYINIT when needed." " peces). LYHELP per ordres; LYINIT quan calgui.")))
 (princ)
