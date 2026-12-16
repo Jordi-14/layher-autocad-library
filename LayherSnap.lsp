@@ -263,7 +263,7 @@
       (prompt (ly:msg "\nLayherSnap Community ready. Type LYHELP for commands." "\nLayherSnap Community preparat. Escriu LYHELP per les ordres.")))) (princ))
 (defun c:LYHELP ()
   (prompt "\nLYINIT | LYSNAP | LYSNAPRESTORE | LYREFRESH | LYNODESON | LYNODESOFF | LYGUIDESON | LYGUIDESOFF")
-  (prompt "\nLYBASE | LYMUNTANT | LYTRAV | LYDIAG | LYPEC | LYTUB | LYCOPIA | LYCHECK | LYBOM | LYLIST | LYLOAD | LYINFO | LYSETROOT | LYLANG | LYFIND")
+  (prompt "\nLYBASE | LYSTANDARD | LYLEDGER | LYDIAGONAL | LYPART | LYTUBE | LYCOPY | LYCHECK | LYBOM | LYLIST | LYLOAD | LYINFO | LYSETROOT | LYLANG | LYFIND")
   (prompt (ly:msg "\nDimensions in mm. Do not scale blocks. After MOVE/COPY/ERASE/ROTATE/UNDO: LYREFRESH." "\nCotes en mm. No escalis blocs. Despres de MOVE/COPY/ERASE/ROTATE/UNDO: LYREFRESH."))
   (prompt (ly:msg "\nGeometric checks only. No load or assembly verification." "\nNomes comprovacio geometrica. Sense verificacio de carrega o muntatge.")) (princ))
 (defun c:LYLIST (/ s)
@@ -291,7 +291,7 @@
   (if (and (ly:ready) (setq s (ly:select-spec '("B") "MOD-COLLAR")))
     (if (setq p (getpoint (ly:msg "\nCollar connection centre (actual Z): " "\nCentre de roseta del collar (Z real): ")))
       (ly:new s (trans p 1 0) 0.0))) (princ))
-(defun c:LYMUNTANT (/ s mode p nodes)
+(defun c:LYSTANDARD (/ s mode p nodes)
   (if (and (ly:ready) (setq s (ly:select-spec '("V") "MOD-V-2000")))
     (progn
       (initget (ly:msg "Base Stack" "Base Apilar"))
@@ -323,7 +323,7 @@
            (setq input (getstring T (strcat (ly:msg "\nReference <" "\nReferencia <") (caar choices) ">: ")))
            (if (= input "") (setq chosen (car choices)) (setq chosen (ly:code input)))
            (if (member chosen choices) chosen (progn (prompt (ly:msg "\nIncompatible reference." "\nReferencia incompatible.")) nil)))))
-(defun c:LYTRAV (/ pair a b v w s)
+(defun c:LYLEDGER (/ pair a b v w s)
   (if (and (ly:ready) (setq pair (ly:two-ros)))
     (progn
       (setq a (car pair) b (cadr pair) v (mapcar '- b a)
@@ -335,7 +335,7 @@
         (prompt (ly:msg "\nRejected: choose two connection markers at the same elevation (3 mm tolerance)." "\nRebutjat: calen dues rosetes a la mateixa cota (tolerancia 3 mm)."))))) (princ))
 (defun ly:diag-select (width h)
   (ly:choose (ly:compatible '("D" "P") width h)))
-(defun c:LYDIAG (/ pair a b v h w tmp s)
+(defun c:LYDIAGONAL (/ pair a b v h w tmp s)
   (if (and (ly:ready) (setq pair (ly:two-ros)))
     (progn
       (setq a (car pair) b (cadr pair))
@@ -344,13 +344,13 @@
       (if (setq s (ly:diag-select w h))
         (progn (ly:new s a (ly:az v))
           (prompt (ly:msg "\nFixed diagonal. Verify orientation and clearance." "\nDiagonal fixa. Verifica costat I/E i interferencies de caps.")) )))) (princ))
-(defun c:LYPEC (/ code s p q v a)
+(defun c:LYPART (/ code s p q v a)
   (if (ly:ready)
     (progn
       (prompt (ly:msg "\nUse LYLIST for available reference geometry. No part is structurally certified." "\nConsulta LYLIST per les peces disponibles. Cap peca te certificacio estructural."))
       (setq code (getstring T (ly:msg "\nExact reference: " "\nReferencia exacta: ")) s (ly:code code))
       (cond ((not s) (prompt (ly:msg "\nUnknown reference." "\nReferencia desconeguda.")))
-        ((not (member (nth 2 s) '("R" "T" "E"))) (prompt (ly:msg "\nUse LYMUNTANT, LYBASE, LYTRAV or LYDIAG to place this part." "\nFes servir LYMUNTANT, LYBASE, LYTRAV o LYDIAG per encaixar aquesta peca.")))
+        ((not (member (nth 2 s) '("R" "T" "E"))) (prompt (ly:msg "\nUse LYSTANDARD, LYBASE, LYLEDGER or LYDIAGONAL to place this part." "\nFes servir LYSTANDARD, LYBASE, LYLEDGER o LYDIAGONAL per encaixar aquesta peca.")))
         (T (if (setq p (getpoint (ly:msg "\nLocal part origin: " "\nOrigen local de la peca: ")))
               (progn
                 (setq q (getpoint p (ly:msg "\nX direction in plan <0 degrees>: " "\nDireccio X en planta <0 graus>: "))
@@ -367,7 +367,7 @@
 (defun ly:unitvec (v / d)
   (setq d (distance '(0.0 0.0 0.0) v))
   (if (> d 0.0000001) (mapcar '(lambda (x) (/ x d)) v)))
-(defun c:LYTUB (/ a b v d s u norm q ang result)
+(defun c:LYTUBE (/ a b v d s u norm q ang result)
   (if (and (ly:ready) (setq a (getpoint (ly:msg "\nFirst tube endpoint: " "\nPrimer extrem fisic del tub: ")))
            (setq b (getpoint a (ly:msg "\nSecond tube endpoint: " "\nSegon extrem fisic del tub: "))))
     (progn
@@ -382,7 +382,7 @@
           (if result (ly:mark-piece (entlast) s))
           (prompt (ly:msg "\nFixed-length tube; physical endpoints, not rosette connections. Verify clamps." "\nTub de longitud fixa; extrems fisics, no unions roseta. Verifica abracadores."))))))
   (princ))
-(defun c:LYCOPIA (/ ss i e d s a b delta pos new count)
+(defun c:LYCOPY (/ ss i e d s a b delta pos new count)
   (if (ly:ready)
     (progn
       (prompt (ly:msg "\nSelect LayherSnap blocks to copy: " "\nSelecciona els blocs Layher a copiar: "))

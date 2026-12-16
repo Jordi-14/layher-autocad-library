@@ -15,7 +15,7 @@ LayherSnap is an independent community project for working with modular scaffold
 5. Run `LYINIT`. Use `LYLIST` to see the available parts and `LYHELP` for commands.
 6. When you finish, run `LYSNAPRESTORE` to restore your previous snap settings.
 
-The default command language is English. Use `LYLANG` to switch between English and Catalan.
+All command names are in English. Use `LYLANG` to switch the prompts and messages between English (default) and Catalan.
 
 ## CAD block catalog — 80 definitions
 
@@ -41,10 +41,10 @@ The `MOD-` identifiers describe nominal dimensions, not manufacturer part number
 
 Use `LYFIND` to search by code or description. To try the original six demonstration blocks:
 
-- Run `LYMUNTANT` and enter `DEMO-V`. Choose Base, then place the first standard at 0,0,0.
+- Run `LYSTANDARD` and enter `DEMO-V`. Choose Base, then place the first standard at 0,0,0.
 - Repeat for a second standard at 1000,0,0.
-- Run `LYTRAV` and select one connection marker on each standard at the same height.
-- Run `LYDIAG` and select two connection markers with a 500 mm difference in height.
+- Run `LYLEDGER` and select one connection marker on each standard at the same height.
+- Run `LYDIAGONAL` and select two connection markers with a 500 mm difference in height.
 - Run `LYBOM` to count the inserted blocks and optionally export a CSV.
 
 You can also load a definition using `LYLOAD` and insert it using AutoCAD's native `INSERT` command. Run `LYREFRESH` after moving, copying, rotating or deleting blocks.
@@ -57,10 +57,10 @@ You can also load a definition using `LYLOAD` and insert it using AutoCAD's nati
 | `LYLANG` | Choose English or Catalan |
 | `LYINFO`, `LYLIST`, `LYHELP`, `LYFIND` | Library information, part list, help and search |
 | `LYINIT`, `LYSNAPRESTORE` | Enable and restore drawing snap settings |
-| `LYLOAD`, `LYPEC` | Load a block definition or insert an accessory |
-| `LYBASE`, `LYMUNTANT` | Place a collar or vertical standard |
-| `LYTRAV`, `LYDIAG`, `LYTUB` | Place a ledger, diagonal or fixed-length tube |
-| `LYCOPIA`, `LYREFRESH` | Copy blocks and rebuild connection markers |
+| `LYLOAD`, `LYPART` | Load a block definition or insert an accessory |
+| `LYBASE`, `LYSTANDARD` | Place a collar or vertical standard |
+| `LYLEDGER`, `LYDIAGONAL`, `LYTUBE` | Place a ledger, diagonal or fixed-length tube |
+| `LYCOPY`, `LYREFRESH` | Copy blocks and rebuild connection markers |
 | `LYNODESON`, `LYNODESOFF` | Show or hide connection markers |
 | `LYGUIDESON`, `LYGUIDESOFF` | Show or hide external guide markers |
 | `LYCHECK`, `LYBOM` | Geometric review and materials inventory |

@@ -15,7 +15,7 @@ LayherSnap és un projecte comunitari independent per treballar amb bastides mod
 5. Executa `LYINIT`. Consulta `LYLIST` per veure les peces i `LYHELP` per veure les ordres.
 6. Quan acabis, executa `LYSNAPRESTORE` per recuperar la configuració anterior de referències a objectes.
 
-L'idioma predeterminat és l'anglès. Pots canviar a català amb `LYLANG`.
+Els noms de totes les ordres són en anglès. Amb `LYLANG` pots canviar els missatges entre anglès (predeterminat) i català.
 
 ## Catàleg CAD — 80 definicions
 
@@ -41,10 +41,10 @@ Els codis `MOD-` descriuen mides nominals, no referències comercials ni disponi
 
 Amb `LYFIND` pots buscar per codi o descripció. Per provar els sis blocs inicials:
 
-- Executa `LYMUNTANT` i escriu `DEMO-V`. Tria Base i situa el primer muntant a 0,0,0.
+- Executa `LYSTANDARD` i escriu `DEMO-V`. Tria Base i situa el primer muntant a 0,0,0.
 - Repeteix-ho amb un segon muntant a 1000,0,0.
-- Amb `LYTRAV`, selecciona un punt de connexió de cada muntant a la mateixa alçada.
-- Amb `LYDIAG`, selecciona dos punts amb 500 mm de diferència d'alçada.
+- Amb `LYLEDGER`, selecciona un punt de connexió de cada muntant a la mateixa alçada.
+- Amb `LYDIAGONAL`, selecciona dos punts amb 500 mm de diferència d'alçada.
 - Executa `LYBOM` per comptar els blocs i, opcionalment, exportar un CSV.
 
 També pots carregar una definició amb `LYLOAD` i inserir-la amb l'ordre nativa `INSERT`. Després de moure, copiar, girar o eliminar blocs, executa `LYREFRESH`.
@@ -57,10 +57,10 @@ També pots carregar una definició amb `LYLOAD` i inserir-la amb l'ordre nativa
 | `LYLANG` | Triar anglès o català |
 | `LYINFO`, `LYLIST`, `LYHELP`, `LYFIND` | Informació, llista, ajuda i cerca |
 | `LYINIT`, `LYSNAPRESTORE` | Activar i restaurar les referències a objectes |
-| `LYLOAD`, `LYPEC` | Carregar un bloc o inserir un accessori |
-| `LYBASE`, `LYMUNTANT` | Situar un collar o muntant |
-| `LYTRAV`, `LYDIAG`, `LYTUB` | Situar un travesser, diagonal o tub de longitud fixa |
-| `LYCOPIA`, `LYREFRESH` | Copiar blocs i regenerar punts de connexió |
+| `LYLOAD`, `LYPART` | Carregar un bloc o inserir un accessori |
+| `LYBASE`, `LYSTANDARD` | Situar un collar o muntant |
+| `LYLEDGER`, `LYDIAGONAL`, `LYTUBE` | Situar un travesser, diagonal o tub de longitud fixa |
+| `LYCOPY`, `LYREFRESH` | Copiar blocs i regenerar punts de connexió |
 | `LYNODESON`, `LYNODESOFF` | Mostrar o amagar punts de connexió |
 | `LYGUIDESON`, `LYGUIDESOFF` | Mostrar o amagar guies externes |
 | `LYCHECK`, `LYBOM` | Revisió geomètrica i inventari de materials |
