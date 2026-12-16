@@ -17,11 +17,31 @@ LayherSnap és un projecte comunitari independent per treballar amb bastides mod
 
 L'idioma predeterminat és l'anglès. Pots canviar a català amb `LYLANG`.
 
+## Catàleg CAD — 80 definicions
+
+Consulta el [catàleg CSV](../CAD/catalog.csv), amb 74 models de dimensions nominals. Els sis blocs `DEMO-` continuen disponibles.
+
+| Família | Models nominals |
+| --- | ---: |
+| Muntants amb/sense espiga esquemàtica | 14 |
+| Travessers | 6 |
+| Diagonals | 18 |
+| Tubs | 8 |
+| Plataformes | 18 |
+| Sòcols | 6 |
+| Collar inicial | 1 |
+| Gats de base esquemàtics | 3 |
+| **Total nominal** | **74** |
+
+Obre [LayherSnap-Nominal-Catalog.dxf](../CAD/LayherSnap-Nominal-Catalog.dxf) per veure els blocs 3D amb nom i [LayherSnap-Connection-Demo.dxf](../CAD/LayherSnap-Connection-Demo.dxf) per inspeccionar un exemple de connexió geomètrica. La geometria està en mil·límetres; configura INSUNITS = 4 en obrir un DXF R12. Pots fer servir INSERT, WBLOCK i DesignCenter/Tool Palettes quan estiguin disponibles.
+
+Els codis `MOD-` descriuen mides nominals, no referències comercials ni disponibilitat. Les cares 3D simplificades són per al dibuix: perfils, espigues i envolupants de connexió són aproximades i cal verificar les variants i mides reals abans d'utilitzar-les.
+
 ## Prova-ho
 
-L'edició comunitària inicial inclou sis blocs simplificats de demostració: collar, muntant, travesser, diagonal, tub i plataforma. Tenen codis que comencen per `DEMO-`; no són referències comercials ni models dimensionals certificats.
+Amb `LYFIND` pots buscar per codi o descripció. Per provar els sis blocs inicials:
 
-- Executa `LYMUNTANT` i accepta `DEMO-V`. Tria Base i situa el primer muntant a 0,0,0.
+- Executa `LYMUNTANT` i escriu `DEMO-V`. Tria Base i situa el primer muntant a 0,0,0.
 - Repeteix-ho amb un segon muntant a 1000,0,0.
 - Amb `LYTRAV`, selecciona un punt de connexió de cada muntant a la mateixa alçada.
 - Amb `LYDIAG`, selecciona dos punts amb 500 mm de diferència d'alçada.
@@ -35,7 +55,7 @@ També pots carregar una definició amb `LYLOAD` i inserir-la amb l'ordre nativa
 | --- | --- |
 | `LYSETROOT` | Seleccionar la carpeta de la biblioteca |
 | `LYLANG` | Triar anglès o català |
-| `LYINFO`, `LYLIST`, `LYHELP` | Informació, llista de peces i ajuda |
+| `LYINFO`, `LYLIST`, `LYHELP`, `LYFIND` | Informació, llista, ajuda i cerca |
 | `LYINIT`, `LYSNAPRESTORE` | Activar i restaurar les referències a objectes |
 | `LYLOAD`, `LYPEC` | Carregar un bloc o inserir un accessori |
 | `LYBASE`, `LYMUNTANT` | Situar un collar o muntant |

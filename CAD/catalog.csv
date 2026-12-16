@@ -1,0 +1,75 @@
+Code,Block,Family / Familia,Nominal dimensions / Mides nominals,Description / Descripcio,Status / Estat
+MOD-COLLAR,LY_MOD_COLLAR,Collars / Collars,100 mm top offset,Starter collar / Collar inicial,NOMINAL
+MOD-V-500,LY_MOD_V_500,Standards / Muntants,500 mm,Standard 500 mm / Muntant 500 mm,NOMINAL
+MOD-V-500-S,LY_MOD_V_500_S,Standards / Muntants,500 mm + spigot,Standard 500 mm with schematic spigot / Muntant 500 mm amb espiga esquematica,NOMINAL
+MOD-V-1000,LY_MOD_V_1000,Standards / Muntants,1000 mm,Standard 1000 mm / Muntant 1000 mm,NOMINAL
+MOD-V-1000-S,LY_MOD_V_1000_S,Standards / Muntants,1000 mm + spigot,Standard 1000 mm with schematic spigot / Muntant 1000 mm amb espiga esquematica,NOMINAL
+MOD-V-1500,LY_MOD_V_1500,Standards / Muntants,1500 mm,Standard 1500 mm / Muntant 1500 mm,NOMINAL
+MOD-V-1500-S,LY_MOD_V_1500_S,Standards / Muntants,1500 mm + spigot,Standard 1500 mm with schematic spigot / Muntant 1500 mm amb espiga esquematica,NOMINAL
+MOD-V-2000,LY_MOD_V_2000,Standards / Muntants,2000 mm,Standard 2000 mm / Muntant 2000 mm,NOMINAL
+MOD-V-2000-S,LY_MOD_V_2000_S,Standards / Muntants,2000 mm + spigot,Standard 2000 mm with schematic spigot / Muntant 2000 mm amb espiga esquematica,NOMINAL
+MOD-V-2500,LY_MOD_V_2500,Standards / Muntants,2500 mm,Standard 2500 mm / Muntant 2500 mm,NOMINAL
+MOD-V-2500-S,LY_MOD_V_2500_S,Standards / Muntants,2500 mm + spigot,Standard 2500 mm with schematic spigot / Muntant 2500 mm amb espiga esquematica,NOMINAL
+MOD-V-3000,LY_MOD_V_3000,Standards / Muntants,3000 mm,Standard 3000 mm / Muntant 3000 mm,NOMINAL
+MOD-V-3000-S,LY_MOD_V_3000_S,Standards / Muntants,3000 mm + spigot,Standard 3000 mm with schematic spigot / Muntant 3000 mm amb espiga esquematica,NOMINAL
+MOD-V-4000,LY_MOD_V_4000,Standards / Muntants,4000 mm,Standard 4000 mm / Muntant 4000 mm,NOMINAL
+MOD-V-4000-S,LY_MOD_V_4000_S,Standards / Muntants,4000 mm + spigot,Standard 4000 mm with schematic spigot / Muntant 4000 mm amb espiga esquematica,NOMINAL
+MOD-H-730,LY_MOD_H_730,Ledgers / Travessers,730 mm,Ledger 730 mm / Travesser 730 mm,NOMINAL
+MOD-H-1090,LY_MOD_H_1090,Ledgers / Travessers,1090 mm,Ledger 1090 mm / Travesser 1090 mm,NOMINAL
+MOD-H-1570,LY_MOD_H_1570,Ledgers / Travessers,1570 mm,Ledger 1570 mm / Travesser 1570 mm,NOMINAL
+MOD-H-2070,LY_MOD_H_2070,Ledgers / Travessers,2070 mm,Ledger 2070 mm / Travesser 2070 mm,NOMINAL
+MOD-H-2570,LY_MOD_H_2570,Ledgers / Travessers,2570 mm,Ledger 2570 mm / Travesser 2570 mm,NOMINAL
+MOD-H-3070,LY_MOD_H_3070,Ledgers / Travessers,3070 mm,Ledger 3070 mm / Travesser 3070 mm,NOMINAL
+MOD-D-730-1000,LY_MOD_D_730_1000,Diagonals / Diagonals,730 x 1000 mm,Diagonal 730 x 1000 mm / Diagonal 730 x 1000 mm,NOMINAL
+MOD-D-1090-1000,LY_MOD_D_1090_1000,Diagonals / Diagonals,1090 x 1000 mm,Diagonal 1090 x 1000 mm / Diagonal 1090 x 1000 mm,NOMINAL
+MOD-D-1570-1000,LY_MOD_D_1570_1000,Diagonals / Diagonals,1570 x 1000 mm,Diagonal 1570 x 1000 mm / Diagonal 1570 x 1000 mm,NOMINAL
+MOD-D-2070-1000,LY_MOD_D_2070_1000,Diagonals / Diagonals,2070 x 1000 mm,Diagonal 2070 x 1000 mm / Diagonal 2070 x 1000 mm,NOMINAL
+MOD-D-2570-1000,LY_MOD_D_2570_1000,Diagonals / Diagonals,2570 x 1000 mm,Diagonal 2570 x 1000 mm / Diagonal 2570 x 1000 mm,NOMINAL
+MOD-D-3070-1000,LY_MOD_D_3070_1000,Diagonals / Diagonals,3070 x 1000 mm,Diagonal 3070 x 1000 mm / Diagonal 3070 x 1000 mm,NOMINAL
+MOD-D-730-1500,LY_MOD_D_730_1500,Diagonals / Diagonals,730 x 1500 mm,Diagonal 730 x 1500 mm / Diagonal 730 x 1500 mm,NOMINAL
+MOD-D-1090-1500,LY_MOD_D_1090_1500,Diagonals / Diagonals,1090 x 1500 mm,Diagonal 1090 x 1500 mm / Diagonal 1090 x 1500 mm,NOMINAL
+MOD-D-1570-1500,LY_MOD_D_1570_1500,Diagonals / Diagonals,1570 x 1500 mm,Diagonal 1570 x 1500 mm / Diagonal 1570 x 1500 mm,NOMINAL
+MOD-D-2070-1500,LY_MOD_D_2070_1500,Diagonals / Diagonals,2070 x 1500 mm,Diagonal 2070 x 1500 mm / Diagonal 2070 x 1500 mm,NOMINAL
+MOD-D-2570-1500,LY_MOD_D_2570_1500,Diagonals / Diagonals,2570 x 1500 mm,Diagonal 2570 x 1500 mm / Diagonal 2570 x 1500 mm,NOMINAL
+MOD-D-3070-1500,LY_MOD_D_3070_1500,Diagonals / Diagonals,3070 x 1500 mm,Diagonal 3070 x 1500 mm / Diagonal 3070 x 1500 mm,NOMINAL
+MOD-D-730-2000,LY_MOD_D_730_2000,Diagonals / Diagonals,730 x 2000 mm,Diagonal 730 x 2000 mm / Diagonal 730 x 2000 mm,NOMINAL
+MOD-D-1090-2000,LY_MOD_D_1090_2000,Diagonals / Diagonals,1090 x 2000 mm,Diagonal 1090 x 2000 mm / Diagonal 1090 x 2000 mm,NOMINAL
+MOD-D-1570-2000,LY_MOD_D_1570_2000,Diagonals / Diagonals,1570 x 2000 mm,Diagonal 1570 x 2000 mm / Diagonal 1570 x 2000 mm,NOMINAL
+MOD-D-2070-2000,LY_MOD_D_2070_2000,Diagonals / Diagonals,2070 x 2000 mm,Diagonal 2070 x 2000 mm / Diagonal 2070 x 2000 mm,NOMINAL
+MOD-D-2570-2000,LY_MOD_D_2570_2000,Diagonals / Diagonals,2570 x 2000 mm,Diagonal 2570 x 2000 mm / Diagonal 2570 x 2000 mm,NOMINAL
+MOD-D-3070-2000,LY_MOD_D_3070_2000,Diagonals / Diagonals,3070 x 2000 mm,Diagonal 3070 x 2000 mm / Diagonal 3070 x 2000 mm,NOMINAL
+MOD-T-1000,LY_MOD_T_1000,Tubes / Tubs,1000 mm,Tube 1000 mm / Tub 1000 mm,NOMINAL
+MOD-T-1500,LY_MOD_T_1500,Tubes / Tubs,1500 mm,Tube 1500 mm / Tub 1500 mm,NOMINAL
+MOD-T-2000,LY_MOD_T_2000,Tubes / Tubs,2000 mm,Tube 2000 mm / Tub 2000 mm,NOMINAL
+MOD-T-2500,LY_MOD_T_2500,Tubes / Tubs,2500 mm,Tube 2500 mm / Tub 2500 mm,NOMINAL
+MOD-T-3000,LY_MOD_T_3000,Tubes / Tubs,3000 mm,Tube 3000 mm / Tub 3000 mm,NOMINAL
+MOD-T-4000,LY_MOD_T_4000,Tubes / Tubs,4000 mm,Tube 4000 mm / Tub 4000 mm,NOMINAL
+MOD-T-5000,LY_MOD_T_5000,Tubes / Tubs,5000 mm,Tube 5000 mm / Tub 5000 mm,NOMINAL
+MOD-T-6000,LY_MOD_T_6000,Tubes / Tubs,6000 mm,Tube 6000 mm / Tub 6000 mm,NOMINAL
+MOD-DECK-190-730,LY_MOD_DECK_190_730,Decks / Plataformes,190 x 730 mm,Deck 190 x 730 mm / Plataforma 190 x 730 mm,NOMINAL
+MOD-DECK-190-1090,LY_MOD_DECK_190_1090,Decks / Plataformes,190 x 1090 mm,Deck 190 x 1090 mm / Plataforma 190 x 1090 mm,NOMINAL
+MOD-DECK-190-1570,LY_MOD_DECK_190_1570,Decks / Plataformes,190 x 1570 mm,Deck 190 x 1570 mm / Plataforma 190 x 1570 mm,NOMINAL
+MOD-DECK-190-2070,LY_MOD_DECK_190_2070,Decks / Plataformes,190 x 2070 mm,Deck 190 x 2070 mm / Plataforma 190 x 2070 mm,NOMINAL
+MOD-DECK-190-2570,LY_MOD_DECK_190_2570,Decks / Plataformes,190 x 2570 mm,Deck 190 x 2570 mm / Plataforma 190 x 2570 mm,NOMINAL
+MOD-DECK-190-3070,LY_MOD_DECK_190_3070,Decks / Plataformes,190 x 3070 mm,Deck 190 x 3070 mm / Plataforma 190 x 3070 mm,NOMINAL
+MOD-DECK-320-730,LY_MOD_DECK_320_730,Decks / Plataformes,320 x 730 mm,Deck 320 x 730 mm / Plataforma 320 x 730 mm,NOMINAL
+MOD-DECK-320-1090,LY_MOD_DECK_320_1090,Decks / Plataformes,320 x 1090 mm,Deck 320 x 1090 mm / Plataforma 320 x 1090 mm,NOMINAL
+MOD-DECK-320-1570,LY_MOD_DECK_320_1570,Decks / Plataformes,320 x 1570 mm,Deck 320 x 1570 mm / Plataforma 320 x 1570 mm,NOMINAL
+MOD-DECK-320-2070,LY_MOD_DECK_320_2070,Decks / Plataformes,320 x 2070 mm,Deck 320 x 2070 mm / Plataforma 320 x 2070 mm,NOMINAL
+MOD-DECK-320-2570,LY_MOD_DECK_320_2570,Decks / Plataformes,320 x 2570 mm,Deck 320 x 2570 mm / Plataforma 320 x 2570 mm,NOMINAL
+MOD-DECK-320-3070,LY_MOD_DECK_320_3070,Decks / Plataformes,320 x 3070 mm,Deck 320 x 3070 mm / Plataforma 320 x 3070 mm,NOMINAL
+MOD-DECK-610-730,LY_MOD_DECK_610_730,Decks / Plataformes,610 x 730 mm,Deck 610 x 730 mm / Plataforma 610 x 730 mm,NOMINAL
+MOD-DECK-610-1090,LY_MOD_DECK_610_1090,Decks / Plataformes,610 x 1090 mm,Deck 610 x 1090 mm / Plataforma 610 x 1090 mm,NOMINAL
+MOD-DECK-610-1570,LY_MOD_DECK_610_1570,Decks / Plataformes,610 x 1570 mm,Deck 610 x 1570 mm / Plataforma 610 x 1570 mm,NOMINAL
+MOD-DECK-610-2070,LY_MOD_DECK_610_2070,Decks / Plataformes,610 x 2070 mm,Deck 610 x 2070 mm / Plataforma 610 x 2070 mm,NOMINAL
+MOD-DECK-610-2570,LY_MOD_DECK_610_2570,Decks / Plataformes,610 x 2570 mm,Deck 610 x 2570 mm / Plataforma 610 x 2570 mm,NOMINAL
+MOD-DECK-610-3070,LY_MOD_DECK_610_3070,Decks / Plataformes,610 x 3070 mm,Deck 610 x 3070 mm / Plataforma 610 x 3070 mm,NOMINAL
+MOD-TOE-730,LY_MOD_TOE_730,Toe boards / Socols,730 mm,Toe board 730 mm / Socol 730 mm,NOMINAL
+MOD-TOE-1090,LY_MOD_TOE_1090,Toe boards / Socols,1090 mm,Toe board 1090 mm / Socol 1090 mm,NOMINAL
+MOD-TOE-1570,LY_MOD_TOE_1570,Toe boards / Socols,1570 mm,Toe board 1570 mm / Socol 1570 mm,NOMINAL
+MOD-TOE-2070,LY_MOD_TOE_2070,Toe boards / Socols,2070 mm,Toe board 2070 mm / Socol 2070 mm,NOMINAL
+MOD-TOE-2570,LY_MOD_TOE_2570,Toe boards / Socols,2570 mm,Toe board 2570 mm / Socol 2570 mm,NOMINAL
+MOD-TOE-3070,LY_MOD_TOE_3070,Toe boards / Socols,3070 mm,Toe board 3070 mm / Socol 3070 mm,NOMINAL
+MOD-JACK-200,LY_MOD_JACK_200,Base jacks / Gats,200 mm envelope,Base jack envelope 200 mm / Gat de base esquematic 200 mm,NOMINAL
+MOD-JACK-400,LY_MOD_JACK_400,Base jacks / Gats,400 mm envelope,Base jack envelope 400 mm / Gat de base esquematic 400 mm,NOMINAL
+MOD-JACK-600,LY_MOD_JACK_600,Base jacks / Gats,600 mm envelope,Base jack envelope 600 mm / Gat de base esquematic 600 mm,NOMINAL

@@ -17,11 +17,31 @@ LayherSnap is an independent community project for working with modular scaffold
 
 The default command language is English. Use `LYLANG` to switch between English and Catalan.
 
+## CAD block catalog — 80 definitions
+
+Browse the [catalog CSV](CAD/catalog.csv) for 74 nominal CAD layout models and their dimensions. Six additional `DEMO-` blocks remain available for testing.
+
+| Family | Nominal models |
+| --- | ---: |
+| Vertical standards (with/without schematic spigot) | 14 |
+| Ledgers | 6 |
+| Diagonals | 18 |
+| Tubes | 8 |
+| Decks | 18 |
+| Toe boards | 6 |
+| Starter collar | 1 |
+| Base jack envelopes | 3 |
+| **Total nominal blocks** | **74** |
+
+Open [LayherSnap-Nominal-Catalog.dxf](CAD/LayherSnap-Nominal-Catalog.dxf) to browse the named 3D block definitions, or [LayherSnap-Connection-Demo.dxf](CAD/LayherSnap-Connection-Demo.dxf) to inspect a geometric connection example. The drawings use millimetre geometry; set INSUNITS to 4 after opening an R12 DXF. You can use native INSERT, WBLOCK and DesignCenter/Tool Palettes where supported.
+
+The `MOD-` identifiers describe nominal dimensions, not manufacturer part numbers or product availability. The simplified 3D faces are for CAD layout only; component profiles, spigots and connection envelopes are approximate and the individual variants and connection footprints must be verified before any practical use.
+
 ## Try it
 
-The initial community edition contains six simplified demonstration blocks: collar, vertical standard, ledger, diagonal, tube and reference platform. Their identifiers begin with `DEMO-`; they are not manufacturer references or dimensionally certified product models.
+Use `LYFIND` to search by code or description. To try the original six demonstration blocks:
 
-- Run `LYMUNTANT` and accept `DEMO-V`. Choose Base, then place the first standard at 0,0,0.
+- Run `LYMUNTANT` and enter `DEMO-V`. Choose Base, then place the first standard at 0,0,0.
 - Repeat for a second standard at 1000,0,0.
 - Run `LYTRAV` and select one connection marker on each standard at the same height.
 - Run `LYDIAG` and select two connection markers with a 500 mm difference in height.
@@ -35,7 +55,7 @@ You can also load a definition using `LYLOAD` and insert it using AutoCAD's nati
 | --- | --- |
 | `LYSETROOT` | Select the library folder |
 | `LYLANG` | Choose English or Catalan |
-| `LYINFO`, `LYLIST`, `LYHELP` | Library information, part list and help |
+| `LYINFO`, `LYLIST`, `LYHELP`, `LYFIND` | Library information, part list, help and search |
 | `LYINIT`, `LYSNAPRESTORE` | Enable and restore drawing snap settings |
 | `LYLOAD`, `LYPEC` | Load a block definition or insert an accessory |
 | `LYBASE`, `LYMUNTANT` | Place a collar or vertical standard |
