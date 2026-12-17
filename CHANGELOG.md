@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.1
+- Add four catalogue-confirmed 1036 mm vertical diagonal layout models (500, 1000, 1500 and 2000 mm rise; catalogue 2680/104–2683/104).
+- Default vertical selection uses nominal standard length, with its top rosette aligned to the upper grid point (+100 mm origin offset); R forces rosette placement, S forces physical-end stacking, C selects the existing 100 mm ROS-to-TOP collar. A/V automatically stack at actual ends.
+- Full-length vertical and collar wireframe previews and same-column nominal shaft overlap guard.
+- LYLINE directly picks visible canonical INSERT ports when markers are hidden; F supports free and typed starts.
+- Live lightweight tube-and-rosette 3D wireframe in all detail modes, without temporary CAD entities.
+- Exact compatible node targeting, including rotated ledgers; no scaling and duplicate endpoint pairs rejected.
+- Spatial row index, projected candidate cache, block-owned local POINT markers, and no whole-drawing LYREFRESH at end of chain.
+- Separate native layer initialization and visibility changes from interactive commands; read-only preflight requires LYINIT if needed.
+- Offline kernel and catalog tests pass; AutoCAD Mac layer-palette regression reproduced in the initial candidate; layer initialization/visibility and basic interactive drawing succeeded separately; nominal vertical stacking, linked-node migration and half-width diagonal geometry pass offline tests; the revised candidate was accepted by the user after hands-on AutoCAD testing.
+
 ## 0.5.0
 - New LYDETAIL drawing-specific Light / Detailed / Mesh switch.
 - Light analytic extrusions, simplified envelopes; exact snap port metadata retained.

@@ -44,7 +44,7 @@ Es reconeixen els blocs normals quan AutoCAD retorna zero files o columnes (grup
 2. Obre un dibuix nou a AutoCAD, a l'espai model i en mil·límetres (INSUNITS = 4).
 3. Executa `APPLOAD` i carrega `LayherSnap.lsp` de la carpeta descomprimida.
 4. Executa `LYSETROOT` i selecciona el mateix LISP per configurar la carpeta de blocs.
-5. Executa `LYINIT`. Consulta `LYLIST` per veure les peces i `LYHELP` per veure les ordres.
+5. Executa `LYINIT` a Model Space i espera `Command:` abans de començar `LYLINE` o altres ordres interactives. La creació de capes és explícita i no es fa durant la selecció de punts. Consulta `LYLIST` per veure les peces i `LYHELP` per veure les ordres.
 6. Quan acabis, executa `LYSNAPRESTORE` per recuperar la configuració anterior de referències a objectes.
 
 Els noms de totes les ordres són en anglès. Amb `LYLANG` pots canviar els missatges entre anglès (predeterminat) i català.
@@ -52,8 +52,8 @@ Els noms de totes les ordres són en anglès. Amb `LYLANG` pots canviar els miss
 ## Dibuixa com amb LINE: `LYLINE`
 
 1. Selecciona una vista **paral·lela** en planta, alçat o isomètrica (isomètrica per als tres eixos).
-2. Executa `LYLINE` i escull el primer punt. Pots fer servir l'entrada normal de coordenades i les referències a objectes.
-3. Mou el cursor cap al següent punt. Una línia i una creu verdes mostren l'extrem vàlid més proper; les malles lleugeres també es previsualitzen en fils de color cian. A la línia d'ordres apareixen el codi i la longitud.
+2. Executa `LYLINE`, apropa el cursor a un node existent i fes clic quan aparegui la creu. Prem **F** per a un primer punt lliure o teclejat. En un dibuix buit es demana un punt normal.
+3. Mou el cursor cap al següent punt. Una previsualització 3D transitòria de tubs i rosetes mostra la peça abans del clic. La línia d'ordres distingeix un node existent compatible d'un nou punt de graella.
 4. Fes clic per inserir el bloc real, sense escalar-lo. El punt final ajustat es converteix en el següent origen i pots continuar dibuixant.
 5. Prem Enter o Esc per acabar.
 
@@ -61,15 +61,22 @@ La graella es genera entorn del primer punt, amb les dimensions disponibles al c
 
 | Tecla durant LYLINE | Acció |
 | --- | --- |
-| A | Automàtic: muntants, travessers i diagonals disponibles |
+| A | Automàtic: muntants segons graella de rosetes, collars, travessers i diagonals; apila als extrems reals |
 | H | Travessers horitzontals |
-| V | Muntants verticals |
+| V | Vertical: per defecte segons graella nominal de rosetes; apilament des d’un extrem real o TOP del collar |
+| R | Forçar graella nominal de rosetes |
+| S | Forçar extrem a extrem (apilament) |
+| C | Collar inicial (100 mm de ROS a TOP) |
 | D | Diagonals verticals |
 | P | Diagonals en planta, si el catàleg inclou una peça compatible |
 | E / M / B | Canviar la graella d’aquesta cadena: SYSTEM / METRIC / BOTH |
 | Tab | Alternar referències amb el mateix extrem exacte |
-| F | Desar la referència actual com a preferida per a aquesta família i mida |
+| F | Abans del primer clic: punt lliure/teclejat. Després: desar la referència com a preferida |
 | Enter / Esc | Acabar |
+
+El desplaçament vertical del cursor selecciona la longitud **nominal** del muntant. De Z=0 a Z=2000 insereix un muntant de 2000 mm, sense modificar-lo, de Z=100 a Z=2100; la roseta superior queda a Z=2000. Un altre tram de 2000 mm insereix el següent muntant de Z=2100 a Z=4100, amb roseta superior a Z=4000. Queden 100 mm de marge per al collar inicial. Prem C per al collar de 100 mm de ROS a TOP, o S per apilar extrems físics. En modes A/V, un extrem real de muntant o TOP de collar activa l’apilament automàtic. R força la graella nominal. És una regla geomètrica de dibuix, no una verificació estructural.
+
+Els nodes nous són punts dins de la definició del bloc. En esborrar, moure, copiar o girar una peça, els seus nodes l'acompanyen; un node compartit es manté si l'altra peça encara el té. En un dibuix antic, desa una còpia i executa `LYREFRESH` una vegada: migra les definicions canòniques i elimina els punts antics independents de les capes reservades. Els blocs personalitzats i LEGACY no es redefineixen; LYLINE continua llegint els ports reconeguts.
 
 En una vista en planta no es poden distingir canvis d'alçada. Per a muntants i diagonals verticals, empra una vista isomètrica o d'alçat. Pots girar l'UCS respecte de la vertical per canviar la direcció de la graella en planta. Només s'ofereixen diagonals en planta quan existeix una peça amb longitud compatible amb dos travessers ortogonals; la versió 0.3.2 inclou sis combinacions de diagonals en planta. Tubs i accessoris es mantenen com a ordres separades. És una eina de col·locació geomètrica, no de verificació de connexions físiques ni de muntatge.
 
@@ -79,9 +86,11 @@ Quan diverses peces tinguin el mateix extrem vàlid, prem **Tab** per escollir l
 
 Executa `LYDEFAULT` per consultar les preferències i definir-ne una pel codi exacte de peça. Introdueix `-CODI` per restablir la preferència d'aquella mida, o prem Enter per sortir. Sempre pots alternar variants amb Tab.
 
-## Catàleg CAD — 126 definicions
+## Catàleg CAD — 130 definicions
 
-Consulta el [catàleg CSV](../CAD/catalog.csv), amb 120 models de dimensions nominals. Els sis blocs `DEMO-` continuen disponibles.
+Diagonals verticals de mig mòdul: `MOD-D-1036-500`, `MOD-D-1036-1000`, `MOD-D-1036-1500` i `MOD-D-1036-2000`. Models nominals propis de les referències 2680/104–2683/104; els caps i detalls mecànics són esquemàtics.
+
+Consulta el [catàleg CSV](../CAD/catalog.csv), amb 124 models de dimensions nominals. Els sis blocs `DEMO-` continuen disponibles.
 
 | Família | Models nominals |
 | --- | ---: |
@@ -89,7 +98,7 @@ Consulta el [catàleg CSV](../CAD/catalog.csv), amb 120 models de dimensions nom
 | Travessers O | 15 |
 | Bigues Event | 5 |
 | Travessers i bigues U | 8 |
-| Diagonals | 26 |
+| Diagonals | 30 |
 | Diagonals en planta | 6 |
 | Tubs | 8 |
 | Plataformes | 21 |
@@ -98,7 +107,7 @@ Consulta el [catàleg CSV](../CAD/catalog.csv), amb 120 models de dimensions nom
 | Collar inicial | 1 |
 | Gats de base esquemàtics | 4 |
 | Abraçadores | 1 |
-| **Total nominal** | **120** |
+| **Total nominal** | **124** |
 
 Obre [LayherSnap-Nominal-Catalog.dxf](../CAD/LayherSnap-Nominal-Catalog.dxf) per veure els blocs 3D amb nom i [LayherSnap-Connection-Demo.dxf](../CAD/LayherSnap-Connection-Demo.dxf) per inspeccionar un exemple de connexió geomètrica. La geometria està en mil·límetres; configura INSUNITS = 4 en obrir un DXF R12. Pots fer servir INSERT, WBLOCK i DesignCenter/Tool Palettes quan estiguin disponibles.
 
@@ -114,7 +123,7 @@ Amb `LYFIND` pots buscar per codi o descripció. Per provar els sis blocs inicia
 - Amb `LYDIAGONAL`, selecciona dos punts amb 500 mm de diferència d'alçada.
 - Executa `LYBOM` per comptar els blocs i, opcionalment, exportar un CSV.
 
-També pots carregar una definició amb `LYLOAD` i inserir-la amb l'ordre nativa `INSERT`. Després de moure, copiar, girar o eliminar blocs, executa `LYREFRESH`.
+També pots carregar una definició amb `LYLOAD` i inserir-la amb l'ordre nativa `INSERT`. En dibuixos antics executa `LYREFRESH` una vegada per migrar els nodes independents.
 
 ## Ordres
 
@@ -129,7 +138,7 @@ També pots carregar una definició amb `LYLOAD` i inserir-la amb l'ordre nativa
 | `LYLOAD`, `LYPART` | Carregar un bloc o inserir un accessori |
 | `LYBASE`, `LYSTANDARD` | Situar un collar o muntant |
 | `LYLEDGER`, `LYDIAGONAL`, `LYTUBE` | Situar un travesser, diagonal o tub de longitud fixa |
-| `LYCOPY`, `LYREFRESH` | Copiar blocs i regenerar punts de connexió |
+| `LYCOPY`, `LYREFRESH` | Copiar blocs i migrar nodes antics |
 | `LYNODESON`, `LYNODESOFF` | Mostrar o amagar punts de connexió |
 | `LYGUIDESON`, `LYGUIDESOFF` | Mostrar o amagar guies externes |
 | `LYCHECK`, `LYBOM` | Revisió geomètrica i inventari de materials |

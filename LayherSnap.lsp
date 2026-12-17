@@ -1,6 +1,6 @@
 ; LayherSnap Community — geometry only, not structural validation.
 ; Simplified demonstration and nominal layout pieces. Not real product references.
-(setq ly:version "0.5.0")
+(setq ly:version "0.5.1")
 (setq ly:specs '(
  ("DEMO-B" "LY_DEMO_B" "B" 0 100 0 "Demo collar / Collar de prova" (("ROS" (0 0 0)) ("TOP" (0 0 100))) "DEMO")
  ("DEMO-V" "LY_DEMO_V" "V" 0 1000 0 "Demo vertical / Muntant de prova" (("BOTTOM" (0 0 0)) ("TOP" (0 0 1000)) ("ROS" (0 0 400)) ("ROS" (0 0 900))) "DEMO")
@@ -55,6 +55,10 @@
  ("MOD-D-732-1000" "LY_MOD_D_732_1000" "D" 732 1000 0 "Diagonal 732 x 1000 mm / Diagonal 732 x 1000 mm" (("END" (0 0 0)) ("END" (732 0 1000))) "NOMINAL")
  ("MOD-D-732-1500" "LY_MOD_D_732_1500" "D" 732 1500 0 "Diagonal 732 x 1500 mm / Diagonal 732 x 1500 mm" (("END" (0 0 0)) ("END" (732 0 1500))) "NOMINAL")
  ("MOD-D-732-2000" "LY_MOD_D_732_2000" "D" 732 2000 0 "Diagonal 732 x 2000 mm / Diagonal 732 x 2000 mm" (("END" (0 0 0)) ("END" (732 0 2000))) "NOMINAL")
+ ("MOD-D-1036-500" "LY_MOD_D_1036_500" "D" 1036 500 0 "Diagonal 1036 x 500 mm / Diagonal 1036 x 500 mm" (("END" (0 0 0)) ("END" (1036 0 500))) "NOMINAL")
+ ("MOD-D-1036-1000" "LY_MOD_D_1036_1000" "D" 1036 1000 0 "Diagonal 1036 x 1000 mm / Diagonal 1036 x 1000 mm" (("END" (0 0 0)) ("END" (1036 0 1000))) "NOMINAL")
+ ("MOD-D-1036-1500" "LY_MOD_D_1036_1500" "D" 1036 1500 0 "Diagonal 1036 x 1500 mm / Diagonal 1036 x 1500 mm" (("END" (0 0 0)) ("END" (1036 0 1500))) "NOMINAL")
+ ("MOD-D-1036-2000" "LY_MOD_D_1036_2000" "D" 1036 2000 0 "Diagonal 1036 x 2000 mm / Diagonal 1036 x 2000 mm" (("END" (0 0 0)) ("END" (1036 0 2000))) "NOMINAL")
  ("MOD-D-1088-1000" "LY_MOD_D_1088_1000" "D" 1088 1000 0 "Diagonal 1088 x 1000 mm / Diagonal 1088 x 1000 mm" (("END" (0 0 0)) ("END" (1088 0 1000))) "NOMINAL")
  ("MOD-D-1088-1500" "LY_MOD_D_1088_1500" "D" 1088 1500 0 "Diagonal 1088 x 1500 mm / Diagonal 1088 x 1500 mm" (("END" (0 0 0)) ("END" (1088 0 1500))) "NOMINAL")
  ("MOD-D-1088-2000" "LY_MOD_D_1088_2000" "D" 1088 2000 0 "Diagonal 1088 x 2000 mm / Diagonal 1088 x 2000 mm" (("END" (0 0 0)) ("END" (1088 0 2000))) "NOMINAL")
@@ -193,20 +197,42 @@
   (foreach s ly:specs (if (= (strcase code) (strcase (car s))) (setq hit s))) hit)
 (defun ly:layername (k)
   (cond ((= k "V") "LY_MUNTANTS") ((= k "B") "LY_COLLARS") ((= k "H") "LY_TRAVESSERS") ((= k "R") "LY_REFERENCIA") ((= k "E") "LY_REFERENCIA") ((= k "T") "LY_TUBS") (T "LY_DIAGONALS")))
-(defun ly:layer (n c)
-  ; AutoCAD 2026 for Mac requires the DXF symbol/layer subclass markers.
-  ; Preserve existing layers; verify the result in the symbol table.
-  (or (tblsearch "LAYER" n)
-      (progn
-        (entmake (list '(0 . "LAYER") '(100 . "AcDbSymbolTableRecord")
-                       '(100 . "AcDbLayerTableRecord") (cons 2 n)
-                       '(70 . 0) (cons 62 c) '(6 . "Continuous")))
-        (tblsearch "LAYER" n))))
-(defun ly:layers ()
-  (and (ly:layer "LY_MUNTANTS" 8) (ly:layer "LY_COLLARS" 8)
-       (ly:layer "LY_TRAVESSERS" 8) (ly:layer "LY_DIAGONALS" 30)
-       (ly:layer "LY_TUBS" 5) (ly:layer "LY_REFERENCIA" 9)
-       (ly:layer "LY_NODES" 3) (ly:layer "LY_GUIES_EXT" 4)))
+(setq ly:layer-specs '(("LY_MUNTANTS" 8) ("LY_COLLARS" 8)
+    ("LY_TRAVESSERS" 8) ("LY_DIAGONALS" 30) ("LY_TUBS" 5)
+    ("LY_REFERENCIA" 9) ("LY_NODES" 3) ("LY_GUIES_EXT" 4)))
+(defun ly:layers-present (/ row ok)
+  (setq ok T)
+  (foreach row ly:layer-specs (if (not (tblsearch "LAYER" (car row))) (setq ok nil)))
+  ok)
+(defun ly:layer-command-idle ()
+  ; Never run a layer command inside an ordinary/transparent command or dialog.
+  (= 0 (logand 11 (getvar "CMDACTIVE"))))
+(defun ly:layers (/ args row result)
+  ; Only LYINIT calls this. Use one synchronous native -LAYER command;
+  ; no direct layer-table entmake/entmod notifications while picking points.
+  ; Preserve existing layers, including visibility, color and freeze state.
+  (foreach row ly:layer-specs
+    (if (not (tblsearch "LAYER" (car row)))
+      (setq args (append args (list "_New" (car row) "_Color" (itoa (cadr row)) (car row))))))
+  (cond ((null args) (ly:layers-present))
+        ((not (ly:layer-command-idle)) nil)
+        (T (setq result (vl-catch-all-apply 'command-s (append (list "_.-LAYER") args (list ""))))
+           (and (not (vl-catch-all-error-p result)) (ly:layers-present)))))
+(defun ly:layer-visibility (name on / d color result)
+  (cond ((not (setq d (tblsearch "LAYER" name)))
+         (prompt (ly:msg "\nRun LYINIT first." "\nExecuta LYINIT primer.")))
+        ((not (ly:layer-command-idle))
+         (prompt (ly:msg "\nFinish the active command before changing visibility." "\nAcaba l'ordre activa abans de canviar la visibilitat.")))
+        ((and (not on) (= (strcase (getvar "CLAYER")) name))
+         (prompt (ly:msg "\nChoose another current layer first." "\nTria una altra capa actual primer.")))
+        ((setq color (ly:val 62 d 7))
+         (if (if on (<= color 0) (> color 0))
+           (progn (setq result (vl-catch-all-apply 'command-s (list "_.-LAYER" (if on "_On" "_Off") name "")))
+                  (if (or (vl-catch-all-error-p result)
+                          (if on (<= (ly:val 62 (tblsearch "LAYER" name) 7) 0)
+                                 (> (ly:val 62 (tblsearch "LAYER" name) 7) 0)))
+                    (prompt (ly:msg "\nLayer visibility was not changed." "\nNo s'ha canviat la visibilitat de la capa.")))))))
+  (princ))
 ; Universal library. Only the selected geometry is imported, using literal entity data.
 (setq ly:root (getenv "LAYHERSNAP_COMMUNITY_ROOT"))
 (if (null ly:root) (setq ly:root ""))
@@ -291,6 +317,10 @@
  ("LY_MOD_D_732_1000" (0 36 3 1 (32.486509076 0 44.38047688) (699.513490924 0 955.61952312) 24.15 0) (36 36 3 1 (0 0 0) (32.486509076 0 44.38047688) 33 0) (72 36 3 1 (699.513490924 0 955.61952312) (732 0 1000) 33 0))
  ("LY_MOD_D_732_1500" (0 36 3 1 (24.121090205 0 49.428463534) (707.878909795 0 1450.571536466) 24.15 0) (36 36 3 1 (0 0 0) (24.121090205 0 49.428463534) 33 0) (72 36 3 1 (707.878909795 0 1450.571536466) (732 0 1500) 33 0))
  ("LY_MOD_D_732_2000" (0 36 3 1 (18.903650238 0 51.649317591) (713.096349762 0 1948.350682409) 24.15 0) (36 36 3 1 (0 0 0) (18.903650238 0 51.649317591) 33 0) (72 36 3 1 (713.096349762 0 1948.350682409) (732 0 2000) 33 0))
+ ("LY_MOD_D_1036_500" (0 36 3 1 (49.532921635 0 23.90585021) (986.467078365 0 476.09414979) 24.15 0) (36 36 3 1 (0 0 0) (49.532921635 0 23.90585021) 33 0) (72 36 3 1 (986.467078365 0 476.09414979) (1036 0 500) 33 0))
+ ("LY_MOD_D_1036_1000" (0 36 3 1 (39.572345301 0 38.197244499) (996.427654699 0 961.802755501) 24.15 0) (36 36 3 1 (0 0 0) (39.572345301 0 38.197244499) 33 0) (72 36 3 1 (996.427654699 0 961.802755501) (1036 0 1000) 33 0))
+ ("LY_MOD_D_1036_1500" (0 36 3 1 (31.256326331 0 45.255298742) (1004.743673669 0 1454.744701258) 24.15 0) (36 36 3 1 (0 0 0) (31.256326331 0 45.255298742) 33 0) (72 36 3 1 (1004.743673669 0 1454.744701258) (1036 0 1500) 33 0))
+ ("LY_MOD_D_1036_2000" (0 36 3 1 (25.29748482 0 48.836843282) (1010.70251518 0 1951.163156718) 24.15 0) (36 36 3 1 (0 0 0) (25.29748482 0 48.836843282) 33 0) (72 36 3 1 (1010.70251518 0 1951.163156718) (1036 0 2000) 33 0))
  ("LY_MOD_D_1088_1000" (0 36 3 1 (40.494004099 0 37.218753768) (1047.505995901 0 962.781246232) 24.15 0) (36 36 3 1 (0 0 0) (40.494004099 0 37.218753768) 33 0) (72 36 3 1 (1047.505995901 0 962.781246232) (1088 0 1000) 33 0))
  ("LY_MOD_D_1088_1500" (0 36 3 1 (32.292943153 0 44.521520892) (1055.707056847 0 1455.478479108) 24.15 0) (36 36 3 1 (0 0 0) (32.292943153 0 44.521520892) 33 0) (72 36 3 1 (1055.707056847 0 1455.478479108) (1088 0 1500) 33 0))
  ("LY_MOD_D_1088_2000" (0 36 3 1 (26.282689961 0 48.313768311) (1061.717310039 0 1951.686231689) 24.15 0) (36 36 3 1 (0 0 0) (26.282689961 0 48.313768311) 33 0) (72 36 3 1 (1061.717310039 0 1951.686231689) (1088 0 2000) 33 0))
@@ -413,18 +443,37 @@
       (setq file (strcat ly:root "/Blocs/" (cadr s) ".lyb")
             records (vl-catch-all-apply 'ly:read-data (list file (cadr s))))
       (if (not (vl-catch-all-error-p records)) records))))
-(defun ly:detail-existing (n / e d data result ok)
-  ; Only standard, origin-zero static block definitions can be changed.
+(defun ly:linked-node-records (s / port records)
+  ; Local POINT entities belong to the block definition, not model space.
+  ; Native INSERT transforms/ERASE/UNDO therefore also transform/erase ports.
+  (foreach port (nth 7 s)
+    (setq records (cons (list '(0 . "POINT")
+       (cons 8 (if (= (car port) "GUIDE") "LY_GUIES_EXT" "LY_NODES"))
+       (cons 10 (cadr port))) records)))
+  (reverse records))
+(defun ly:detail-snapshot (n / e d data geometry markers ok spec)
+  ; Only origin-zero canonical static definitions and exact known node records.
+  ; Keep the complete snapshot for rollback; refuse unrelated POINTs/entities.
   (if (and (setq data (tblsearch "BLOCK" n))
            (= 0 (logand 127 (ly:val 70 data 0)))
            (equal (ly:val 10 data '(0.0 0.0 0.0)) '(0.0 0.0 0.0) 0.000001))
     (progn
       (setq e (cdr (assoc -2 data)) ok T)
       (while (and e ok (setq d (entget e)) (/= (cdr (assoc 0 d)) "ENDBLK"))
-        (if (and (= (ly:val 8 d "") "0") (member (ly:val 0 d "") '("CIRCLE" "3DFACE" "LINE")))
-          (setq result (cons d result) e (entnext e))
-          (setq ok nil)))
-      (if ok (reverse result)))))
+        (cond
+          ((and (= (ly:val 8 d "") "0") (member (ly:val 0 d "") '("CIRCLE" "3DFACE" "LINE")))
+           (setq geometry (cons d geometry)))
+          ((and (= (ly:val 0 d "") "POINT") (member (ly:val 8 d "") '("LY_NODES" "LY_GUIES_EXT")))
+           (setq markers (cons d markers)))
+          (T (setq ok nil)))
+        (if ok (setq e (entnext e))))
+      (setq markers (reverse markers))
+      (if (and ok geometry
+          (or (not markers)
+              (and (setq spec (ly:spec n))
+                   (ly:detail-equal markers (ly:linked-node-records spec)))))
+        (list (reverse geometry) markers)))))
+(defun ly:detail-existing (n) (car (ly:detail-snapshot n)))
 (defun ly:detail-record (d / k result v)
   ; Retain only geometry fields, discarding handles and ownership.
   (foreach k '(0 8 10 11 12 13 39 40 70 210)
@@ -434,6 +483,7 @@
   (setq kind (ly:val 0 a "") ok (= kind (ly:val 0 b "")))
   (setq keys (cond ((= kind "CIRCLE") '(10 39 40 210))
                    ((= kind "LINE") '(10 11))
+                   ((= kind "POINT") '(8 10))
                    (T '(10 11 12 13 70))))
   (foreach k keys
     (if (not (equal (ly:val k a (if (= k 210) '(0.0 0.0 1.0) 0))
@@ -483,7 +533,7 @@
 (defun ly:detail-geometry (s mode / full)
   (if (setq full (ly:detail-full s))
     (cond ((= mode "Light") (ly:detail-light s full)) ((= mode "Detailed") (ly:detail-optimized s full)) (T full))))
-(defun c:LYDETAIL (/ *error* mode chosen spec n full light optimized old desired jobs applied item failed skipped cnt)
+(defun c:LYDETAIL (/ *error* mode chosen spec n full light optimized snapshot old desired nodes jobs applied item failed skipped cnt)
   (defun *error* (msg)
     (entmake) ; cancel an incomplete complex entity before rollback
     (foreach item applied
@@ -496,7 +546,7 @@
   (initget "Light Detailed Mesh Status")
   (setq chosen (getkword (ly:msg "\nRepresentation [Light/Detailed/Mesh/Status] <Status>: "
                                   "\nRepresentacio [Light/Detailed/Mesh/Status] <Status>: ")))
-  (if (member chosen '("Light" "Detailed" "Mesh"))
+  (if (and (member chosen '("Light" "Detailed" "Mesh")) (ly:ready))
     (progn
       ; Read and validate ALL affected geometry before changing any block.
       (foreach spec ly:specs
@@ -505,14 +555,16 @@
           (progn
             (setq full (ly:detail-full spec) light (if full (ly:detail-light spec full))
                   optimized (if full (ly:detail-optimized spec full))
-                  old (ly:detail-existing n)
+                  snapshot (ly:detail-snapshot n) old (car snapshot)
+                  nodes (ly:linked-node-records spec)
                   desired (cond ((= chosen "Light") light) ((= chosen "Detailed") optimized) (T full)))
             (cond
               ((not (and full light desired)) (setq failed n))
               ((not (or (ly:detail-equal old full) (ly:detail-equal old light) (ly:detail-equal old optimized)))
                (setq skipped (cons n skipped)))
               ((not (ly:detail-equal old desired))
-               (setq jobs (cons (list n desired (mapcar 'ly:detail-record old)) jobs)))))))
+               (setq jobs (cons (list n (append desired (mapcar 'ly:detail-record (cadr snapshot)))
+                               (mapcar 'ly:detail-record (append old (cadr snapshot)))) jobs)))))))
       (cond
         (failed (prompt (strcat (ly:msg "\nMissing library geometry; nothing changed: " "\nFalta geometria de biblioteca; cap canvi: ") failed)))
         (T
@@ -543,7 +595,7 @@
   (setq n (cadr s))
   (cond ((tblsearch "BLOCK" n) T)
         ((setq records (ly:detail-geometry s (ly:detail-mode)))
-         (if (ly:detail-write n records) T
+         (if (ly:detail-write n (append records (ly:linked-node-records s))) T
            (progn (prompt (strcat "\nError creating block: " n)) nil)))
         (T (prompt (strcat "\nMissing geometry; check LYSETROOT: " n)) nil)))
 (defun c:LYLOAD (/ code s)
@@ -554,11 +606,15 @@
 (defun c:LYINFO ()
   (prompt (strcat "\nLayherSnap Community v" ly:version ": " (itoa (length ly:specs)) (ly:msg " definitions | " " definicions | ") ly:root))
   (prompt (ly:msg "\nLYINIT configures connection markers and snaps on request. LYHELP lists commands." "\nLYINIT configura nodes i snaps Nomes quan ho demanes. LYHELP mostra ordres.")) (princ))
-(defun ly:ready ()
+(defun ly:context-ok ()
   (cond ((/= (getvar "TILEMODE") 1) (prompt (ly:msg "\nWork in model space (MODEL)." "\nTreballa a Model Space (MODEL).")) nil)
         ((not (member (getvar "INSUNITS") '(0 4))) (prompt (ly:msg "\nDrawing units are not millimetres. No automatic scaling. Check INSUNITS." "\nDibuix no configurat en mm. No es fara cap escalat automatic. Revisa INSUNITS.")) nil)
-        ((not (ly:layers)) (prompt (ly:msg "\nCould not create the required LayherSnap layers. Check drawing permissions and active commands, then retry LYINIT." "\nNo s'han pogut crear les capes LayherSnap. Comprova els permisos del dibuix i les ordres actives; torna a executar LYINIT.")) nil)
         (T T)))
+(defun ly:ready ()
+  ; Interactive commands perform a read-only preflight, never make layers.
+  (and (ly:context-ok)
+       (if (ly:layers-present) T
+         (progn (prompt (ly:msg "\nRun LYINIT, wait for Command:, then retry." "\nExecuta LYINIT, espera Command: i torna-ho a provar.")) nil))))
 (defun ly:unit (d / sx sy sz)
   (setq sx (ly:val 41 d 1.0) sy (ly:val 42 d 1.0) sz (ly:val 43 d 1.0))
   (and (equal (abs sx) 1.0 0.00001) (equal (abs sy) 1.0 0.00001)
@@ -616,35 +672,71 @@
     (setq result (entmake (list '(0 . "INSERT") (cons 8 (ly:layername (nth 2 s))) (cons 2 (cadr s))
     (cons 10 p) '(41 . 1.0) '(42 . 1.0) '(43 . 1.0) (cons 50 ang) '(210 0.0 0.0 1.0)))))
   (if result
-    (progn (setq e (entlast)) (ly:mark-piece e s) e)
+    (entlast)
     (progn (prompt (ly:msg "\nBlock not inserted. Check the library root and layer status." "\nBloc no inserit. Revisa la ruta de la biblioteca i l'estat de les capes.")) nil)))
-(defun ly:point (p)
-  (entmake (list '(0 . "POINT") '(8 . "LY_NODES") (cons 10 p))))
-(defun ly:point-kind (p)
-  (if (= (cadr p) "GUIDE")
-    (entmake (list '(0 . "POINT") '(8 . "LY_GUIES_EXT") (cons 10 (car p))))
-    (ly:point (car p))))
-(defun ly:mark-piece (e s / d p)
-  (setq d (entget e))
-  (foreach p (ly:ports e d s) (ly:point-kind p)))
 (defun ly:key (p) (mapcar '(lambda (x) (fix (+ (* x 10.0) (if (< x 0.0) -0.5 0.5)))) p))
 (defun ly:less (a b / k l)
   (setq k (car a) l (car b))
   (cond ((/= (car k) (car l)) (< (car k) (car l)))
         ((/= (cadr k) (cadr l)) (< (cadr k) (cadr l)))
         (T (< (caddr k) (caddr l)))))
-(defun ly:refresh (/ ss i n entries e lastkey cnt old)
-  (ly:layers)
-  ; LY_NODES is reserved for generated POINTs; leave all other layers untouched.
-  (setq ss (ssget "_X" '((0 . "POINT") (8 . "LY_NODES,LY_GUIES_EXT") (410 . "Model"))) i 0 cnt 0)
-  (if ss (repeat (sslength ss) (entdel (ssname ss i)) (setq i (1+ i))))
-  (foreach n (ly:nodes (ly:items))
-    (if (= (cadr n) "GUIDE") (ly:point-kind n)
-      (setq entries (cons (list (ly:key (car n)) (car n)) entries))))
-  (foreach e (vl-sort entries 'ly:less)
-    (if (not (equal (car e) lastkey))
-      (progn (ly:point (cadr e)) (setq lastkey (car e) cnt (1+ cnt)))))
-  (prompt (strcat (ly:msg "\nConnection markers updated: " "\nNodes actualitzats: ") (itoa cnt))) (princ))
+(defun ly:refresh (/ *error* spec n snapshot targets old full light optimized jobs applied item failed skipped ss i cnt locked)
+  ; Explicit, one-time migration: install exact local nodes in recognized,
+  ; unchanged definitions, then delete obsolete top-level generated points.
+  ; No layer creation/visibility modifications here, no automatic reactors.
+  (defun *error* (msg)
+    (entmake)
+    (foreach item applied
+      (if (not (ly:detail-write (car item) (nth 2 item)))
+        (prompt (strcat "\nUnable to restore: " (car item)))))
+    (if msg (prompt (strcat "\nLYREFRESH: " msg)))
+    (princ))
+  (foreach n '("LY_NODES" "LY_GUIES_EXT")
+    (if (/= 0 (logand 4 (ly:val 70 (tblsearch "LAYER" n) 0))) (setq locked T)))
+  (cond
+    ((not (ly:layer-command-idle)) (prompt "\nFinish the active command before LYREFRESH."))
+    (locked (prompt "\nUnlock LY_NODES and LY_GUIES_EXT before LYREFRESH. Nothing changed."))
+    (T
+     (foreach spec ly:specs
+       (setq n (cadr spec) targets (ly:linked-node-records spec))
+       (if (and targets (tblsearch "BLOCK" n))
+         (progn
+           (setq snapshot (ly:detail-snapshot n) old (car snapshot))
+           (cond
+             ((not snapshot) (setq skipped (cons n skipped)))
+             ((cadr snapshot) nil) ; already linked
+             (T
+               (setq full (ly:detail-full spec)
+                     light (if full (ly:detail-light spec full))
+                     optimized (if full (ly:detail-optimized spec full)))
+               (cond
+                 ((not full) (setq failed n))
+                 ((not (or (ly:detail-equal old full) (ly:detail-equal old light)
+                           (ly:detail-equal old optimized))) (setq skipped (cons n skipped)))
+                 (T (setq old (mapcar 'ly:detail-record old)
+                          jobs (cons (list n (append old targets) old) jobs)))))))))
+     (setq cnt 0)
+     (while (and jobs (not failed))
+       (setq item (car jobs) jobs (cdr jobs) applied (cons item applied))
+       (if (ly:detail-write (car item) (cadr item))
+         (setq cnt (1+ cnt)) (setq failed (car item))))
+     (if failed
+       (progn
+         (foreach item applied
+           (if (not (ly:detail-write (car item) (nth 2 item)))
+             (prompt (strcat "\nUnable to restore: " (car item)))))
+         (setq applied nil)
+         (prompt (strcat "\nMigration stopped; original definitions retained/restored: " failed)))
+       (progn
+         (setq applied nil)
+         ; Reserved generated POINTs only. Nested block POINTs are not selected.
+         (setq ss (ssget "_X" '((0 . "POINT") (8 . "LY_NODES,LY_GUIES_EXT") (410 . "Model"))) i 0)
+         (if ss (repeat (sslength ss) (entdel (ssname ss i)) (setq i (1+ i))))
+         (prompt (strcat "\nLinked block definitions: " (itoa cnt) "; old loose markers removed: " (itoa i)))
+         (if skipped
+           (progn (prompt "\nCustom/unrecognized definitions not changed (LYLINE still reads recognized ports): ")
+                  (foreach n skipped (prompt (strcat n " ")))))))))
+  (princ))
 (defun c:LYREFRESH () (if (ly:ready) (ly:refresh)) (princ))
 (defun ly:getvar-safe (name / v)
   (setq v (vl-catch-all-apply 'getvar (list name)))
@@ -665,14 +757,17 @@
       (prompt (ly:msg "\nPrevious snap settings restored." "\nConfiguracio de snaps anterior restaurada.")))
     (prompt (ly:msg "\nNo previous snap settings saved in this session." "\nNo hi ha configuracio anterior guardada en aquesta sessio."))) (princ))
 (defun c:LYINIT ()
-  (if (ly:ready)
-    (progn (if (= (getvar "INSUNITS") 0) (setvar "INSUNITS" 4))
-      (c:LYSNAP) (ly:refresh)
-      (prompt (ly:msg "\nLayherSnap Community ready. Type LYHELP for commands." "\nLayherSnap Community preparat. Escriu LYHELP per les ordres.")))) (princ))
+  (if (ly:context-ok)
+    (if (ly:layers)
+      (progn (if (= (getvar "INSUNITS") 0) (setvar "INSUNITS" 4))
+             (c:LYSNAP) (ly:refresh)
+             (prompt (ly:msg "\nLayherSnap Community ready. Wait for Command: before starting LYLINE." "\nLayherSnap Community preparat. Espera Command: abans de LYLINE.")))
+      (prompt (ly:msg "\nLayer initialization stopped. Finish other commands and retry LYINIT." "\nInicialitzacio aturada. Acaba altres ordres i torna a executar LYINIT."))))
+  (princ))
 (defun c:LYHELP ()
   (prompt "\nLYINIT | LYSNAP | LYSNAPRESTORE | LYREFRESH | LYNODESON | LYNODESOFF | LYGUIDESON | LYGUIDESOFF")
   (prompt "\nLYBASE | LYSTANDARD | LYLEDGER | LYDIAGONAL | LYPART | LYTUBE | LYCOPY | LYCHECK | LYBOM | LYLIST | LYLOAD | LYINFO | LYSETROOT | LYLANG | LYFIND | LYLINE | LYDEFAULT | LYDETAIL")
-  (prompt (ly:msg "\nDimensions in mm. Do not scale blocks. After MOVE/COPY/ERASE/ROTATE/UNDO: LYREFRESH." "\nCotes en mm. No escalis blocs. Despres de MOVE/COPY/ERASE/ROTATE/UNDO: LYREFRESH."))
+  (prompt (ly:msg "\nDimensions in mm. Do not scale blocks. LYREFRESH migrates old loose nodes; linked nodes move and erase with their blocks." "\nCotes en mm. No escalis blocs. LYREFRESH migra nodes antics; els nodes vinculats es mouen i esborren amb el bloc."))
   (prompt (ly:msg "\nGeometric checks only. No load or assembly verification." "\nNomes comprovacio geometrica. Sense verificacio de carrega o muntatge.")) (princ))
 (defun c:LYLIST (/ s)
   (foreach s ly:specs (prompt (strcat "\n" (car s) "  [" (nth 8 s) "] " (nth 6 s)))) (princ))
@@ -684,11 +779,8 @@
              (setq n (1+ n)))))
   (prompt (strcat (ly:msg "\nMatches: " "\nCoincidencies: ") (itoa n)))
   (princ))
-(defun ly:visibility (on / d c)
-  (ly:layers) (setq d (tblobjname "LAYER" "LY_NODES") c (cdr (assoc 62 (entget d))))
-  (entmod (subst (cons 62 (if on (abs c) (- (abs c)))) (assoc 62 (entget d)) (entget d))) (princ))
-(defun c:LYNODESON () (ly:visibility T) (princ))
-(defun c:LYNODESOFF () (ly:visibility nil) (princ))
+(defun c:LYNODESON () (ly:layer-visibility "LY_NODES" T))
+(defun c:LYNODESOFF () (ly:layer-visibility "LY_NODES" nil))
 (defun ly:select-spec (kind default / s code a result)
   (foreach s ly:specs (if (member (nth 2 s) kind) (prompt (strcat "\n  " (car s) " - " (nth 6 s)))))
   (setq code (getstring T (strcat (ly:msg "\nReference <" "\nReferencia <") default ">: ")))
@@ -766,7 +858,7 @@
                 (if q (progn (setq v (mapcar '- (trans q 1 0) p))
                   (if (> (+ (abs (car v)) (abs (cadr v))) 0.00001) (setq a (ly:az v)))))
                 (ly:new s p a)
-                (prompt (ly:msg "\nReference part; verify physical fit. Use ROTATE3D and LYREFRESH for 3D orientation." "\nPeca de referencia; comprova encaix fisic. Per orientacio 3D utilitza ROTATE3D i LYREFRESH."))))))))
+                (prompt (ly:msg "\nReference part; verify physical fit. Use ROTATE3D for 3D orientation." "\nPeca de referencia; comprova encaix fisic. Per orientacio 3D utilitza ROTATE3D."))))))))
   (princ))
 (defun ly:cross (a b)
   (list (- (* (cadr a) (caddr b)) (* (caddr a) (cadr b)))
@@ -787,7 +879,7 @@
                 q (trans u 0 norm T) ang (ly:az q))
           (setq result (entmake (list '(0 . "INSERT") '(8 . "LY_TUBS") (cons 2 (cadr s))
             (cons 10 (trans a 0 norm)) '(41 . 1.0) '(42 . 1.0) '(43 . 1.0) (cons 50 ang) (cons 210 norm))))
-          (if result (ly:mark-piece (entlast) s))
+          
           (prompt (ly:msg "\nFixed-length tube; physical endpoints, not rosette connections. Verify clamps." "\nTub de longitud fixa; extrems fisics, no unions roseta. Verifica abracadores."))))))
   (princ))
 (defun c:LYCOPY (/ ss i e d s a b delta pos new count)
@@ -807,7 +899,7 @@
                   (cons 10 (trans pos 0 e)) (cons 41 (ly:val 41 d 1.0)) (cons 42 (ly:val 42 d 1.0))
                   (cons 43 (ly:val 43 d 1.0)) (cons 50 (ly:val 50 d 0.0))
                   (cons 210 (ly:val 210 d '(0.0 0.0 1.0))))))
-                (if new (progn (ly:mark-piece (entlast) s) (setq count (1+ count)))))))
+                (if new (setq count (1+ count))))))
           (prompt (strcat (ly:msg "\nBlocks copied: " "\nBlocs copiats: ") (itoa count))))))) (princ))
 (defun c:LYCHECK (/ items nodes ros it e d s p bad scale open ends mirrored invalid n count issues unsupported refcount legacycount)
   (if (ly:ready)
@@ -857,13 +949,8 @@
         (close f) (prompt (strcat (ly:msg "\nInventory: " "\nInventari: ") fn)))
       (prompt (ly:msg "\nUnable to write CSV." "\nNo s'ha pogut escriure el CSV."))))
   (princ))
-(defun ly:guides-visible (flag / e d c)
-  (ly:layers)
-  (setq e (tblobjname "LAYER" "LY_GUIES_EXT") d (entget e) c (cdr (assoc 62 d)))
-  (if c (entmod (subst (cons 62 (* flag (abs c))) (assoc 62 d) d)))
-  (princ))
-(defun c:LYGUIDESON () (ly:guides-visible 1))
-(defun c:LYGUIDESOFF () (ly:guides-visible -1))
+(defun c:LYGUIDESON () (ly:layer-visibility "LY_GUIES_EXT" T))
+(defun c:LYGUIDESOFF () (ly:layer-visibility "LY_GUIES_EXT" nil))
 ; BEGIN LYLINE
 ; Interactive catalogue-constrained construction grid. All dimensions in mm.
 ; This section can also be loaded after a compatible older LayherSnap library.
@@ -881,16 +968,19 @@
   (list x y (ly:line-mul x -1.0) (ly:line-mul y -1.0)))
 (defun ly:line-kind-ok (s mode / k)
   (setq k (nth 2 s))
-  (and (member k '("H" "V" "D" "P"))
-       (or (equal mode "A") (equal mode k))
+  (and (member k '("H" "V" "D" "P" "B"))
+       (or (member mode '("A" "AS"))
+           (and (member k '("H" "D" "P")) (equal mode k))
+           (and (equal k "B") (member mode '("V" "VS" "C")))
+           (and (equal k "V") (member mode '("V" "VS" "R" "S"))))
        (not (equal (nth 8 s) "DEMO"))))
 (defun ly:line-span (s / k w h ports bottom top ends port)
   ; Only use canonical endpoint definitions that agree with the stored dimensions.
   (setq k (nth 2 s) w (nth 3 s) h (nth 4 s) ports (nth 7 s))
   (if (and (numberp w) (numberp h))
     (cond
-      ((equal k "V")
-       (setq bottom (cadr (assoc "BOTTOM" ports)) top (cadr (assoc "TOP" ports)))
+      ((member k '("V" "B"))
+       (setq bottom (cadr (assoc (if (= k "B") "ROS" "BOTTOM") ports)) top (cadr (assoc "TOP" ports)))
        (if (and (> h 0.0) (equal bottom '(0.0 0.0 0.0) 0.0001)
                 (equal top (list 0.0 0.0 h) 0.0001))
          (list 0.0 h)))
@@ -974,7 +1064,7 @@
 (defun ly:line-grid-ok (s grid / w k)
   ; Uprights use the same vertical sizes in both systems. Do not mix bay families.
   (setq w (nth 3 s) k (nth 2 s))
-  (cond ((or (equal grid "BOTH") (equal k "V")) T)
+  (cond ((or (equal grid "BOTH") (member k '("V" "B"))) T)
         ((equal k "P") (if (equal grid "METRIC") (equal (nth 9 s) '(2000 2000))
                            (not (equal (nth 9 s) '(2000 2000)))))
         ((equal grid "METRIC") (member w '(500 1000 1500 2000 2500 3000)))
@@ -1023,10 +1113,26 @@
   ; Candidate = (spec exact-end insertion-origin rotation).
   ; The low end of an upright/vertical diagonal is always the block origin.
   (setq end (mapcar '+ anchor delta) k (nth 2 spec) base anchor)
-  (if (and (member k '("V" "D")) (< (caddr delta) 0.0))
+  (if (and (member k '("V" "D" "B")) (< (caddr delta) 0.0))
     (progn (setq base end delta (ly:line-mul delta -1.0))))
-  (setq ang (if (equal k "V") 0.0 (ly:line-az delta)))
+  (setq ang (if (member k '("V" "B")) 0.0 (ly:line-az delta)))
   (list spec end base ang))
+(defun ly:line-ros-limits (s / p z low high)
+  ; Use the existing outermost centerline rosettes, never alter block geometry.
+  (if (= (nth 2 s) "V")
+    (foreach p (nth 7 s)
+      (if (and (= (car p) "ROS") (equal (ly:line-xy (cadr p)) '(0.0 0.0 0.0) 0.0001))
+        (progn (setq z (caddr (cadr p)))
+          (if (or (null low) (< z low)) (setq low z))
+          (if (or (null high) (> z high)) (setq high z))))))
+  (if (and low high) (list low high)))
+(defun ly:line-build-ros (anchor spec limits direction / delta end low origin)
+  (setq delta (list 0.0 0.0 (* direction (nth 4 spec)))
+        end (mapcar '+ anchor delta) low (if (< direction 0) end anchor)
+        ; Grid span = nominal standard length. Align its highest real rosette
+        ; with the upper grid point; leave room for the collar below the first.
+        origin (mapcar '+ low (list 0.0 0.0 (- (nth 4 spec) (cadr limits)))))
+  (list spec end origin 0.0 "ROSETTE"))
 (defun ly:line-widths (specs / s span widths)
   (foreach s specs
     (if (and (ly:line-kind-ok s "H") (setq span (ly:line-span s))
@@ -1037,14 +1143,18 @@
   (setq pair (nth 9 s) n (sqrt (+ (* a a) (* b b))))
   (and (<= (abs (- n (nth 3 s))) 0.00001)
        (or (not pair) (equal pair (list a b)) (equal pair (list b a)))))
-(defun ly:line-candidates (anchor specs axes mode / widths result s span k w h d delta a b n)
+(defun ly:line-candidates (anchor specs axes mode / widths result s span k w h d delta a b n limits)
   (setq widths (ly:line-widths specs))
   (foreach s specs
     (if (and (ly:line-kind-ok s mode) (setq span (ly:line-span s)))
       (progn
         (setq k (nth 2 s) w (car span) h (cadr span))
         (cond
-          ((equal k "V")
+          ((and (member mode '("A" "V" "R")) (equal k "V"))
+           (if (setq limits (ly:line-ros-limits s))
+             (setq result (cons (ly:line-build-ros anchor s limits 1.0) result)
+                   result (cons (ly:line-build-ros anchor s limits -1.0) result))))
+          ((member k '("V" "B"))
            (setq result (cons (ly:line-build anchor s (list 0.0 0.0 h)) result)
                  result (cons (ly:line-build anchor s (list 0.0 0.0 (- h))) result)))
           ((equal k "H")
@@ -1094,7 +1204,7 @@
     (setq k (nth 2 (car p)))
     ; In true plan view the Z displacement is invisible. Never select a hidden
     ; vertical / elevation diagonal merely because its projection fits a ledger.
-    (if (or (not (member k '("V" "D")))
+    (if (or (not (member k '("V" "D" "B")))
             (> (ly:line-2d '(0.0 0.0 0.0) vertical) 0.00001))
       (setq visible (cons (list p (trans (cadr p) 0 2)) visible))))
   (ly:line-nearest a c (reverse visible) dead))
@@ -1109,63 +1219,316 @@
 (defun ly:line-cycle (choice candidates / variants tail)
   (setq variants (ly:line-variants choice candidates) tail (member choice variants))
   (if (and tail (cdr tail)) (cadr tail) (car variants)))
-(defun ly:line-edges (choice / name cached path size records rec points p q edges)
-  ; Cache only within this LYLINE command; large/absent geometry gets a light axis preview.
-  (setq name (cadar choice) cached (assoc name ly:line-cache))
-  (if cached (cdr cached)
+; Live, catalogue-constrained 3D wire preview and native INSERT port picking.
+; No preview entities, layer toggles, command calls or geometry imports on hover.
+(defun ly:line-cross3 (a b)
+  (list (- (* (cadr a) (caddr b)) (* (caddr a) (cadr b)))
+        (- (* (caddr a) (car b)) (* (car a) (caddr b)))
+        (- (* (car a) (cadr b)) (* (cadr a) (car b)))))
+(defun ly:line-unit3 (v / len)
+  (setq len (distance '(0.0 0.0 0.0) v))
+  (if (> len 0.000001) (ly:line-mul v (/ 1.0 len))))
+(defun ly:line-ring (p u v r / i ang out)
+  (setq i 0)
+  (repeat 8
+    (setq ang (* (/ pi 4.0) i)
+          out (cons (mapcar '+ p (ly:line-mul u (* r (cos ang)))
+                                  (ly:line-mul v (* r (sin ang)))) out)
+          i (1+ i)))
+  (reverse out))
+(defun ly:line-tube-vectors (a b r / n u v ra rb i j out)
+  ; 16 rim segments and four axial edges, independent of solid/mesh detail.
+  (if (setq n (ly:line-unit3 (mapcar '- b a)))
     (progn
-      (if (and ly:root (/= ly:root "")
-               (setq path (strcat ly:root "/Blocs/" name ".lyb"))
-               (setq size (vl-file-size path)) (< size 400000)
-               (setq records (vl-catch-all-apply 'ly:read-data (list path name)))
-               (not (vl-catch-all-error-p records))
-               (<= (length records) 1400))
-        (foreach rec records
-          (setq points (if (equal (cdr (assoc 0 rec)) "LINE")
-                         (list (cdr (assoc 10 rec)) (cdr (assoc 11 rec)))
-                         (list (cdr (assoc 10 rec)) (cdr (assoc 11 rec))
-                               (cdr (assoc 12 rec)) (cdr (assoc 13 rec))
-                               (cdr (assoc 10 rec)))))
+      (setq u (ly:line-unit3 (ly:line-cross3 n
+                   (if (> (abs (caddr n)) 0.9) '(0.0 1.0 0.0) '(0.0 0.0 1.0))))
+            v (ly:line-cross3 n u) ra (ly:line-ring a u v r) rb (ly:line-ring b u v r) i 0)
+      (repeat 8
+        (setq j (rem (1+ i) 8)
+              out (append out (list (nth i ra) (nth j ra) (nth i rb) (nth j rb))))
+        (if (= (rem i 2) 0) (setq out (append out (list (nth i ra) (nth i rb)))))
+        (setq i (1+ i)))
+      out)))
+(defun ly:line-ghost (anchor choice / out spec o p q k top spigot)
+  (setq spec (car choice) o (nth 2 choice) k (nth 2 spec))
+  (cond ((= k "B")
+         (setq out (ly:line-tube-vectors (mapcar '+ o '(0.0 0.0 -80.0))
+                    (mapcar '+ o (list 0.0 0.0 (nth 4 spec))) 26.0)))
+        ((= k "V")
+         ; Preview the full shaft, including its displacement in R mode.
+         (setq top (mapcar '+ o (list 0.0 0.0 (nth 4 spec)))
+               out (ly:line-tube-vectors o top 24.15) spigot (nth 5 spec))
+         (if (and (numberp spigot) (> spigot 0.0))
+           (setq out (append out (ly:line-tube-vectors top (mapcar '+ top (list 0.0 0.0 spigot)) 19.0)))))
+        (T (setq out (ly:line-tube-vectors anchor (cadr choice) 24.15))))
+  (if (member k '("V" "B"))
+    (foreach p (nth 7 spec)
+      (if (= (car p) "ROS")
+        (progn (setq q (mapcar '+ o (cadr p)))
+          (setq out (append out (ly:line-tube-vectors
+              (mapcar '+ q '(0.0 0.0 -5.0)) (mapcar '+ q '(0.0 0.0 5.0)) 60.0)))))))
+  out)
+(defun ly:line-cross-vectors (p / d n x y)
+  (setq d (trans p 0 2) n (* 7.0 (ly:line-pixel))
+        x (list n 0.0 0.0) y (list 0.0 n 0.0))
+  (list (trans (mapcar '- d x) 2 0) (trans (mapcar '+ d x) 2 0)
+        (trans (mapcar '- d y) 2 0) (trans (mapcar '+ d y) 2 0)))
+(defun ly:line-clear-ink ()
+  (if ly:line-ink
+    (vl-catch-all-apply 'grvecs (list ly:line-ink)))
+  (setq ly:line-ink nil))
+(defun ly:line-show-ink (points / result)
+  ; XOR transient ink erases itself without a full model redraw.
+  (ly:line-clear-ink)
+  (if points
+    (progn
+      (setq ly:line-ink (cons 256 (mapcar '(lambda (p) (trans p 0 1)) points))
+            result (vl-catch-all-apply 'grvecs (list ly:line-ink)))
+      (if (vl-catch-all-error-p result)
+        (progn (setq ly:line-ink nil) (redraw)
+          ; Fallback on graphics drivers that cannot draw XOR vector lists.
           (while (cdr points)
-            (setq p (car points) q (cadr points) points (cdr points))
-            (if (and p q (not (equal p q 0.000001)))
-              (setq edges (cons p (cons q edges)))))))
-      (setq ly:line-cache (cons (cons name edges) ly:line-cache))
-      edges)))
-(defun ly:line-wire (choice / edges a o ca sa p result)
-  (if (setq edges (ly:line-edges choice))
+            (grdraw (trans (car points) 0 1) (trans (cadr points) 0 1) 4 1)
+            (setq points (cddr points)))
+          (setq ly:line-fallback T))))))
+(defun ly:line-erase-preview ()
+  (ly:line-clear-ink)
+  (if ly:line-fallback (progn (redraw) (setq ly:line-fallback nil))))
+(defun ly:line-visible-layer (name / d)
+  (and (setq d (tblsearch "LAYER" name))
+       (> (ly:val 62 d 7) 0) (= 0 (logand 1 (ly:val 70 d 0)))))
+(defun ly:line-segment (s ports / k a b n)
+  (setq k (nth 2 s))
+  (cond ((member k '("V" "B"))
+         (foreach n ports
+           (cond ((= (cadr n) (if (= k "B") "ROS" "BOTTOM")) (setq a (car n)))
+                 ((= (cadr n) "TOP") (setq b (car n))))))
+        ((member k '("H" "D" "P"))
+         (foreach n ports
+           (if (= (cadr n) "END") (if a (setq b (car n)) (setq a (car n)))))))
+  (if (and a b) (list a b k)))
+(defun ly:line-column-segments (anchor segments / seg out)
+  ; Once per anchor, not once per pointer event. Include hidden verticals.
+  (foreach seg segments
+    (if (and (member (nth 2 seg) '("V" "B"))
+             (equal (ly:line-xy anchor) (ly:line-xy (car seg)) 0.1))
+      (setq out (cons seg out))))
+  out)
+(defun ly:line-vertical-overlap (choice column / spec k lo hi seg a b hit)
+  (setq spec (car choice) k (nth 2 spec))
+  (if (member k '("V" "B"))
     (progn
-      (setq a (nth 3 choice) o (nth 2 choice) ca (cos a) sa (sin a))
-      (foreach p edges
-        (setq result
-          (cons (trans (mapcar '+ o
-                       (list (- (* (car p) ca) (* (cadr p) sa))
-                             (+ (* (car p) sa) (* (cadr p) ca))
-                             (caddr p))) 0 1) result)))
-      (grvecs (cons 4 (reverse result))))))
-(defun ly:line-preview (anchor choice / d pixel pt u v)
-  (redraw)
+      ; Compare physical nominal tube spans, not just cursor endpoints. A
+      ; collar extends 80 mm below its rosette. Legitimate end-to-end joints
+      ; can touch at the nominal top; the spigot is intentionally excluded.
+      (setq lo (- (caddr (nth 2 choice)) (if (= k "B") 80.0 0.0))
+            hi (+ (caddr (nth 2 choice)) (nth 4 spec)))
+      (while (and column (not hit))
+        (setq seg (car column) column (cdr column)
+              a (caddr (car seg)) b (caddr (cadr seg)))
+        (if (> a b)
+          (setq a (caddr (cadr seg)) b (+ (caddr (car seg)) (if (= (nth 2 seg) "B") 80.0 0.0)))
+          (if (= (nth 2 seg) "B") (setq a (- a 80.0))))
+        (if (> (- (if (< hi b) hi b) (if (> lo a) lo a)) 0.1) (setq hit T)))))
+  hit)
+(defun ly:line-stack-anchor-p (anchor column / seg hit)
+  ; A true end of a nominal standard (or TOP of a starter collar) is a
+  ; stacking connection. Normal ledger/rosette starts remain rosette-based.
+  (while (and column (not hit))
+    (setq seg (car column) column (cdr column))
+    (if (or (equal anchor (cadr seg) 0.1)
+            (and (= (nth 2 seg) "V") (equal anchor (car seg) 0.1))) (setq hit T)))
+  hit)
+(defun ly:line-available-candidates (anchor specs axes mode segments / column result c)
+  (setq column (ly:line-column-segments anchor segments))
+  (if (and (member mode '("A" "V")) (ly:line-stack-anchor-p anchor column))
+    (setq mode (if (= mode "A") "AS" "VS")))
+  (foreach c (ly:line-candidates anchor specs axes mode)
+    (if (not (ly:line-vertical-overlap c column)) (setq result (cons c result))))
+  (reverse result))
+(defun ly:line-duplicate (a b segments / s hit)
+  (while (and segments (not hit))
+    (setq s (car segments) segments (cdr segments))
+    (if (or (and (equal a (car s) 0.1) (equal b (cadr s) 0.1))
+            (and (equal b (car s) 0.1) (equal a (cadr s) 0.1)))
+      (setq hit T)))
+  hit)
+(defun ly:line-collect (/ ss i e d name found spec namecache layer visible layercache ports n nodes seg segments)
+  ; Snapshot existing top-level canonical INSERTs. Snap targets only come from
+  ; visible pieces, even when LY_NODES itself is off. Hidden pieces still count
+  ; for duplicate prevention. Unknown reference geometry is never guessed.
+  (setq ss (ssget "_X" '((0 . "INSERT") (410 . "Model"))) i 0)
+  (if ss
+    (repeat (sslength ss)
+      (setq e (ssname ss i) d (entget e) i (1+ i) name (ly:val 2 d "")
+            found (assoc name namecache))
+      (if found (setq spec (cdr found))
+        (setq spec (ly:spec name) namecache (cons (cons name spec) namecache)))
+      (if (and spec (ly:unit d))
+        (progn
+          (setq ports (ly:ports e d spec)
+                layer (ly:val 8 d "0") found (assoc layer layercache))
+          (if found (setq visible (cdr found))
+            (setq visible (ly:line-visible-layer layer)
+                  layercache (cons (cons layer visible) layercache)))
+          (if (and visible (= 0 (ly:val 60 d 0)))
+            (foreach n ports
+              (if (member (cadr n) '("ROS" "TOP" "BOTTOM" "END"))
+                (setq nodes (cons (list (ly:key (car n)) (car n) (cadr n)) nodes)))))
+          (if (setq seg (ly:line-segment spec ports))
+            (setq segments (cons seg segments)))))))
+  (list (ly:line-unique-nodes nodes) segments))
+(defun ly:line-unique-nodes (nodes / n prev out)
+  (foreach n (vl-sort nodes 'ly:less)
+    (if (not (equal (car n) prev))
+      (setq out (cons (cdr n) out) prev (car n))))
+  (reverse out))
+(defun ly:line-index-add (index node / d row entry rows item p old)
+  ; Rows in current DCS (screen space). One short row lookup per hover.
+  (setq d (trans (car node) 0 2) row (fix (/ (cadr d) (car index)))
+        rows (cadr index) entry (assoc row rows)
+        p (append node (list d)) old (cdr entry))
+  (if (not (vl-some '(lambda (x) (equal (car x) (car node) 0.1)) old))
+    (setq rows (if entry (subst (cons row (cons p old)) entry rows)
+                      (cons (list row p) rows))))
+  (list (car index) rows))
+(defun ly:line-index (nodes / index n)
+  (setq index (list (* 16.0 (ly:line-pixel)) nil))
+  (foreach n nodes (setq index (ly:line-index-add index n)))
+  index)
+(defun ly:line-hit-less (a b / az bz)
+  (setq az (caddr (caddr (cadr a))) bz (caddr (caddr (cadr b))))
+  (cond ((not (equal (car a) (car b) 0.000001)) (< (car a) (car b)))
+        ((not (equal az bz 0.000001)) (> az bz))
+        (T (ly:less (list (ly:key (car (cadr a)))) (list (ly:key (car (cadr b))))))))
+(defun ly:line-viewkey ()
+  (mapcar 'ly:getvar-safe '("VIEWSIZE" "VIEWCTR" "VIEWDIR" "TARGET" "VIEWTWIST" "SCREENSIZE" "UCSXDIR" "UCSYDIR" "UCSORG")))
+(defun ly:line-view-reset ()
+  (setq ly:line-ink nil ly:line-fallback nil)
+  (redraw))
+(defun ly:line-hits (index cursor radius / row entry n out dd j)
+  ; Return real WCS ports near a DCS cursor, sorted by projected distance.
+  (setq row (fix (/ (cadr cursor) (car index))) j (- row 1))
+  (repeat 3
+    (setq entry (assoc j (cadr index)))
+    (foreach n (cdr entry)
+      (setq dd (ly:line-2d cursor (caddr n)))
+      (if (<= dd radius) (setq out (cons (list dd n) out))))
+    (setq j (1+ j)))
+  (mapcar 'cadr (vl-sort out 'ly:line-hit-less)))
+(defun ly:line-start (index nodes / event hit hits prior next key running p view cursor lock)
+  (cond
+    ((not (cadr index))
+     (if (setq p (getpoint (ly:line-msg "\nFirst point: " "\nPrimer punt: "))) (trans p 1 0)))
+    (T
+     (prompt (ly:line-msg
+       "\nHover a connection and click. Tab=overlapping nodes. F=free/typed first point. Esc=finish."
+       "\nPassa per un node i fes clic. Tab=nodes superposats. F=punt lliure/teclejat. Esc=acaba."))
+     (setq running T view (ly:line-viewkey))
+     (while running
+       (setq event (vl-catch-all-apply 'grread (list T 15 0)))
+       (cond
+         ((or (vl-catch-all-error-p event) (not event)) (setq running nil))
+         ((member (car event) '(3 5))
+          (if (not (equal view (ly:line-viewkey) 0.000001))
+            (progn (ly:line-view-reset) (setq view (ly:line-viewkey) index (ly:line-index nodes) hit nil lock nil)))
+          (setq cursor (trans (cadr event) 1 2)
+                hits (ly:line-hits index cursor (* 12.0 (ly:line-pixel)))
+                next (if (and lock (member hit hits) (<= (ly:line-2d cursor lock) (* 3.0 (ly:line-pixel)))) hit (car hits)))
+          (if (not (equal next hit))
+            (progn (setq hit next) (ly:line-erase-preview)
+              (if hit (ly:line-show-ink (ly:line-cross-vectors (car hit))))))
+          (if (= (car event) 3)
+            (if hit (setq p (car hit) running nil)
+              (prompt (ly:line-msg "\nNo connection here. Zoom in or press F for a free start."
+                                   "\nNo hi ha node. Apropa't o prem F per iniciar lliurement.")))))
+         ((= (car event) 2)
+          (setq key (cadr event))
+          (cond ((member key '(13 27 32)) (setq running nil))
+                ((member key '(70 102))
+                 (ly:line-erase-preview)
+                 (if (setq p (getpoint (ly:line-msg "\nFree first point: " "\nPrimer punt lliure: ")))
+                   (setq p (trans p 1 0)))
+                 (setq running nil))
+                ((and (= key 9) hit)
+                 (setq prior (member hit hits) hit (if (cdr prior) (cadr prior) (car hits)) lock cursor)
+                 (ly:line-erase-preview)
+                 (ly:line-show-ink (ly:line-cross-vectors (car hit))))))
+         ((= (car event) 25) (setq running nil))))
+     (ly:line-erase-preview)
+     p)))
+(defun ly:line-projected (candidates / vertical k p result)
+  (setq vertical (trans '(0.0 0.0 1.0) 0 2 T))
+  (foreach p candidates
+    (setq k (nth 2 (car p)))
+    (if (or (not (member k '("V" "D" "B")))
+            (> (ly:line-2d '(0.0 0.0 0.0) vertical) 0.00001))
+      (setq result (cons (list p (trans (cadr p) 0 2)) result))))
+  (reverse result))
+(defun ly:line-target-choices (anchor target specs mode / d w h s span k dw dh delta candidate result)
+  ; Exact existing ports can define a rotated orientation. The actual catalogue
+  ; span is retained; no scaling/stretching to accommodate a mismatched gap.
+  (setq d (mapcar '- target anchor)
+        w (sqrt (+ (* (car d) (car d)) (* (cadr d) (cadr d))))
+        h (abs (caddr d)))
+  (if (> (distance anchor target) 0.1)
+    (foreach s specs
+      (if (and (ly:line-kind-ok s mode) (member (nth 2 s) '("H" "D")) (setq span (ly:line-span s))
+               (<= (abs (- w (car span))) 0.1)
+               (<= (abs (- h (cadr span))) 0.1))
+        (progn
+          (setq k (nth 2 s) dw (car span) dh (if (< (caddr d) 0) (- (cadr span)) (cadr span))
+                delta (if (= k "V") (list 0.0 0.0 dh)
+                        (if (> w 0.000001) (list (* (/ dw w) (car d)) (* (/ dw w) (cadr d)) dh))))
+          (if delta
+            (progn
+              (setq candidate (ly:line-build anchor s delta))
+              (if (equal (cadr candidate) target 0.1)
+                (setq result (cons candidate result)))))))))
+  (reverse result))
+(defun ly:line-grid-targets (target candidates / p out)
+  (foreach p candidates (if (equal (cadr p) target 0.1) (setq out (cons p out))))
+  (reverse out))
+(defun ly:line-active-specs (grid prefs)
+  (ly:line-grid-specs (ly:line-order-specs ly:specs prefs) grid))
+(defun ly:line-choose-live (anchor raw projected candidates current index specs mode / d hits hit exact next variants cache)
+  (setq d (trans raw 1 2)
+        hits (ly:line-hits index d (* 10.0 (ly:line-pixel))))
+  ; Test a nearby real port before ordinary grid selection. The projected
+  ; distance guards against jumping to the coincident far side in plan.
+  (while (and hits (not exact))
+    (setq hit (car hits) hits (cdr hits))
+    (if (> (ly:line-2d (trans anchor 0 2) (caddr hit)) (* 5.0 (ly:line-pixel)))
+      (progn
+        (setq cache (assoc (car hit) ly:line-target-cache))
+        (if cache (setq exact (cdr cache))
+          (setq exact (ly:line-grid-targets (car hit) candidates)
+                exact (if exact exact (ly:line-target-choices anchor (car hit) specs mode))
+                ly:line-target-cache (cons (cons (car hit) exact) ly:line-target-cache))))))
+  (setq next (if exact (car exact)
+       (ly:line-nearest (trans anchor 0 2) d projected (* 5.0 (ly:line-pixel)))))
+  (if (and next current (ly:line-same-end next current) (or (not exact) (member current exact))) (setq next current))
+  (setq variants (if exact exact (ly:line-variants next candidates)))
+  (list next variants exact))
+(defun ly:line-preview-live (anchor choice connected / points)
+  (ly:line-erase-preview)
   (if choice
     (progn
-      (if (= ly:line-detail "Mesh") (vl-catch-all-apply 'ly:line-wire (list choice)))
-      (grdraw (trans anchor 0 1) (trans (cadr choice) 0 1) 3 1)
-      ; Draw a small target cross in screen coordinates at the exact snap point.
-      (setq d (trans (cadr choice) 0 2) pixel (* 8.0 (ly:line-pixel))
-            u (list pixel 0.0 0.0) v (list 0.0 pixel 0.0))
-      (grdraw (trans (mapcar '- d u) 2 1) (trans (mapcar '+ d u) 2 1) 3 1)
-      (grdraw (trans (mapcar '- d v) 2 1) (trans (mapcar '+ d v) 2 1) 3 1)
-      (prompt
-        (strcat "\n" (caar choice) " | "
-                (rtos (distance anchor (cadr choice)) 2 1) " mm | "
-                (nth 6 (car choice)))))))
-(defun ly:line-update (anchor raw candidates current / next)
-  (setq next (ly:line-pick anchor raw candidates))
-  ; Preserve a Tab-selected variant while the cursor stays at the same endpoint.
-  (if (ly:line-same-end next current) current next))
-(defun c:LYLINE (/ *error* origin anchor axes mode candidates choice next event click key last running inserted placed ly:line-cache ly:line-detail prefs updated grid)
-  (setq ly:line-detail (ly:detail-mode))
+      (setq points (append (ly:line-ghost anchor choice)
+                          (ly:line-cross-vectors (cadr choice))))
+      (ly:line-show-ink points)
+      (prompt (strcat "\n" (caar choice) " | "
+        (rtos (distance anchor (cadr choice)) 2 1) " mm | "
+        (cond ((equal (nth 4 choice) "ROSETTE") (strcat (ly:line-msg "ROSETTE GRID; STANDARD " "GRAELLA ROSETES; MUNTANT ") (rtos (nth 4 (car choice)) 2 0) " mm | "))
+              ((= (nth 2 (car choice)) "B") (ly:line-msg "BASE COLLAR; ROS-TOP | " "COLLAR INICIAL; ROS-TOP | ")) (T ""))
+        (if connected (ly:line-msg "EXISTING NODE" "NODE EXISTENT")
+                      (ly:line-msg "NEW GRID POINT" "NOU PUNT DE GRAELLA")))))))
+(defun ly:line-insert (s p ang)
+  ; Native insert; the definition already owns all of its connection markers.
+  (ly:new s p ang))
+(defun c:LYLINE (/ *error* anchor axes mode candidates projected specs choice next result variants event key last running inserted placed prefs updated grid snapshot nodes segments index ports n seg connected oldconnected view ly:line-ink ly:line-fallback ly:line-target-cache)
   (defun *error* (msg)
-    (redraw)
+    (ly:line-erase-preview) (redraw)
     (if (and msg (not (wcmatch (strcase msg) "*CANCEL*,*QUIT*,*BREAK*")))
       (prompt (strcat "\nLYLINE: " msg)))
     (princ))
@@ -1173,64 +1536,86 @@
     ((not (ly:ready)) nil)
     ((= (getvar "PERSPECTIVE") 1)
      (prompt (ly:line-msg "\nUse a parallel top, elevation or isometric view (PERSPECTIVE=0)."
-                          "\nFes servir una vista paral.lela de planta, alcat o isometrica (PERSPECTIVE=0).")))
-    ((setq origin (getpoint (ly:line-msg "\nFirst point: " "\nPrimer punt: ")))
-     (setq anchor (trans origin 1 0) axes (ly:line-axes) mode "A" running T prefs (ly:line-load-prefs) grid (ly:line-grid)
-           candidates (ly:line-active-candidates anchor axes mode grid prefs))
-     (prompt (ly:line-msg
-       "\nMove and click to place; Enter/Esc finishes. A=Auto H=Ledger V=Standard D=Diagonal P=Plan diagonal; Tab=variant F=favorite; E=system M=metric B=both."
-       "\nMou i fes clic per inserir; Enter/Esc acaba. A=Auto H=Travesser V=Muntant D=Diagonal P=Diagonal en planta; Tab=variant F=preferida; E=sistema M=metric B=ambdues."))
-     (while running
-       (setq event (vl-catch-all-apply 'grread (list T 15 0)))
-       (cond
-         ((or (vl-catch-all-error-p event) (not event)) (setq running nil))
-         ((member (car event) '(3 5))
-          (setq last (cadr event) next (ly:line-update anchor last candidates choice))
-          (if (not (equal next choice))
-            (progn (setq choice next) (ly:line-preview anchor choice)))
-          (if (= (car event) 3)
-            (if choice
-              (progn
-                (redraw)
-                (setq inserted (ly:new (car choice) (nth 2 choice) (nth 3 choice)))
-                (if inserted
-                  (progn (setq placed T anchor (cadr choice) choice nil last nil
-                               candidates (ly:line-active-candidates anchor axes mode grid prefs))
-                         (prompt (ly:line-msg "\nNext point: " "\nPunt seguent: ")))
-                  (prompt (ly:line-msg "\nBlock not inserted. Check LYSETROOT and the library." "\nBloc no inserit. Revisa la biblioteca i la ruta."))))
-              (prompt (ly:line-msg "\nNo visible compatible endpoint. Move the cursor or change mode."
-                                   "\nCap extrem compatible visible. Mou el cursor o canvia de mode.")))))
-         ((= (car event) 2)
-          (setq key (cadr event))
-          (cond
-            ((member key '(13 27 32)) (setq running nil))
-            ((and (= key 9) choice)
-             (setq choice (ly:line-cycle choice candidates))
-             (ly:line-preview anchor choice))
-            ((and (member key '(70 102)) choice)
-             (setq updated (ly:line-set-pref (car choice) prefs))
-             (if (ly:line-persist-prefs updated)
-               (progn
-                 (setq prefs updated
-                       candidates (ly:line-active-candidates anchor axes mode grid prefs))
-                 (prompt (strcat (ly:line-msg "\nFavorite saved: " "\nPreferida desada: ") (caar choice))))))
-            ((member key '(69 101 77 109 66 98))
-             (setq grid (cond ((member key '(69 101)) "SYSTEM") ((member key '(77 109)) "METRIC") (T "BOTH"))
-                   choice nil candidates (ly:line-active-candidates anchor axes mode grid prefs))
-             (prompt (strcat "\nGrid / Graella: " grid))
-             (if last (setq choice (ly:line-pick anchor last candidates)))
-             (ly:line-preview anchor choice))
-            ((member key '(65 97 72 104 86 118 68 100 80 112))
-             (setq mode (strcase (chr key)) choice nil
-                   candidates (ly:line-active-candidates anchor axes mode grid prefs))
-             (prompt (strcat (ly:line-msg "\nMode: " "\nMode: ") mode))
-             (if (null candidates)
-               (prompt (ly:line-msg "\nNo matching catalog parts in this mode." "\nNo hi ha peces del cataleg en aquest mode.")))
-             (if last (setq choice (ly:line-pick anchor last candidates)))
-             (ly:line-preview anchor choice))))
-         ((= (car event) 25) (setq running nil))))
-     (redraw)
-     (if placed (ly:refresh))))
+                          "\nFes servir una vista paral.lela (PERSPECTIVE=0).")))
+    (T
+     (setq snapshot (ly:line-collect) nodes (car snapshot) segments (cadr snapshot)
+           index (ly:line-index nodes))
+     (if (setq anchor (ly:line-start index nodes))
+       (progn
+         (setq axes (ly:line-axes) index (ly:line-index nodes) view (ly:line-viewkey) mode "A" running T prefs (ly:line-load-prefs) grid (ly:line-grid)
+               specs (ly:line-active-specs grid prefs)
+               candidates (ly:line-available-candidates anchor specs axes mode segments)
+               projected (ly:line-projected candidates))
+         (prompt (ly:line-msg
+           "\nHover to preview; click to place. A=Auto H=Ledger V=Rosette vertical/collar R=Force rosettes S=Stack ends C=Collar D=Diagonal P=Plan diagonal; Tab=variant F=favorite; E=system M=metric B=both. Enter/Esc finishes."
+           "\nMou per previsualitzar; clic per inserir. A=Auto H=Travesser V=Vertical rosetes/collar R=Forca rosetes S=Apila extrems C=Collar D=Diagonal P=Diagonal planta; Tab=variant F=preferida; E=sistema M=metric B=ambdues. Enter/Esc acaba."))
+         (while running
+           (setq event (vl-catch-all-apply 'grread (list T 15 0)))
+           (cond
+             ((or (vl-catch-all-error-p event) (not event)) (setq running nil))
+             ((member (car event) '(3 5))
+              (if (not (equal view (ly:line-viewkey) 0.000001))
+                (progn (ly:line-view-reset)
+                  (setq view (ly:line-viewkey) index (ly:line-index nodes) choice nil oldconnected nil
+                        projected (ly:line-projected candidates))))
+              (setq last (cadr event)
+                    result (ly:line-choose-live anchor last projected candidates choice index specs mode)
+                    next (car result) variants (cadr result) connected (if (caddr result) T nil))
+              (if (or (not (equal next choice)) (not (equal connected oldconnected)))
+                (progn (setq choice next oldconnected connected)
+                       (ly:line-preview-live anchor choice connected)))
+              (if (= (car event) 3)
+                (cond
+                  ((not choice) (prompt (ly:line-msg "\nNo compatible endpoint." "\nCap extrem compatible.")))
+                  ((ly:line-duplicate anchor (cadr choice) segments)
+                   (prompt (ly:line-msg "\nA part already occupies these endpoints. Choose another direction."
+                                        "\nJa hi ha una peca entre aquests extrems. Tria una altra direccio.")))
+                  (T
+                   (ly:line-erase-preview)
+                   (if (setq inserted (ly:line-insert (car choice) (nth 2 choice) (nth 3 choice)))
+                     (progn
+                       (setq placed T ports (ly:ports inserted (entget inserted) (car choice))
+                             seg (ly:line-segment (car choice) ports))
+                       (if seg (setq segments (cons seg segments)))
+                       (foreach n ports
+                         (if (member (cadr n) '("ROS" "TOP" "BOTTOM" "END"))
+                           (setq nodes (cons (list (car n) (cadr n)) nodes) index (ly:line-index-add index (list (car n) (cadr n))))))
+                       (setq anchor (cadr choice) choice nil last nil connected nil oldconnected nil ly:line-target-cache nil
+                             candidates (ly:line-available-candidates anchor specs axes mode segments)
+                             projected (ly:line-projected candidates))
+                       (prompt (ly:line-msg "\nNext point: " "\nPunt seguent: ")))
+                     (prompt (ly:line-msg "\nBlock not inserted. Check LYSETROOT and library."
+                                          "\nBloc no inserit. Revisa LYSETROOT i la biblioteca.")))))))
+             ((= (car event) 2)
+              (setq key (cadr event))
+              (cond
+                ((member key '(13 27 32)) (setq running nil))
+                ((and (= key 9) choice variants)
+                 (setq next (member choice variants) choice (if (cdr next) (cadr next) (car variants)))
+                 (ly:line-preview-live anchor choice connected))
+                ((and (member key '(70 102)) choice)
+                 (setq updated (ly:line-set-pref (car choice) prefs))
+                 (if (ly:line-persist-prefs updated)
+                   (progn (setq prefs updated ly:line-target-cache nil specs (ly:line-active-specs grid prefs)
+                                candidates (ly:line-available-candidates anchor specs axes mode segments)
+                                projected (ly:line-projected candidates))
+                          (prompt (strcat (ly:line-msg "\nFavorite saved: " "\nPreferida desada: ") (caar choice))))))
+                ((or (member key '(69 101 77 109 66 98)) (member key '(65 97 72 104 86 118 68 100 80 112 82 114 67 99 83 115)))
+                 (if (member key '(69 101 77 109 66 98))
+                   (setq grid (cond ((member key '(69 101)) "SYSTEM") ((member key '(77 109)) "METRIC") (T "BOTH")))
+                   (setq mode (strcase (chr key))))
+                 (setq specs (ly:line-active-specs grid prefs) choice nil ly:line-target-cache nil
+                       candidates (ly:line-available-candidates anchor specs axes mode segments)
+                       projected (ly:line-projected candidates))
+                 (prompt (strcat "\nMode: " mode " | Grid: " grid))
+                 (if last
+                   (setq result (ly:line-choose-live anchor last projected candidates nil index specs mode)
+                         choice (car result) variants (cadr result) connected (if (caddr result) T nil))
+                   (setq connected nil variants nil))
+                 (setq oldconnected connected)
+                 (ly:line-preview-live anchor choice connected))))
+             ((= (car event) 25) (setq running nil))))
+         (ly:line-erase-preview) (redraw)))))
   (princ))
 ; END LYLINE
 

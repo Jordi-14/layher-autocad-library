@@ -30,3 +30,5 @@ El preset EV104 és una preferència de dibuix, no una configuració aprovada de
 - Layher, [Allround p. 13](https://www.freskoyapi.com/wp-content/uploads/2023/05/EN_Allround_CATALOGUE.pdf#page=13), gat articulat 4003.000, classe nominal 60. [Allround p. 33](https://www.layher.it/cataloghi/EN_Allround_Catalogue.pdf#page=33) identifica abraçadora doble 4700.022. El model simbòlic de l'abraçadora té només una interfície nominal de tub de 48,3 mm; ni el gat ni l'abraçadora tenen ports o mecanisme certificats.
 
 Les famílies noves no es declaren intercanviables amb un travesser O per capacitat o encaix, malgrat la mateixa longitud de camp. No s'han importat malles de fabricants ni de fitxers de projectes.
+
+- [Layher Allround DOC0228, abril de 2026](https://layher-content-prod.s3.eu-central-1.amazonaws.com/s3fs-public/2026-04/NL-FR%20Catalogus%20Allround%20DOC0228%2004-2026.pdf#page=17): diagonals verticals LW de mig mòdul (1036 mm entre centres), referències 2680/104, 2681/104, 2682/104 i 2683/104 per alçades de 500, 1000, 1500 i 2000 mm.

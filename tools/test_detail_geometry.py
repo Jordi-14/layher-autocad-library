@@ -58,9 +58,52 @@ for spec in env[0]['ly:specs']:
         assert val(0,rec) in ('CIRCLE','3DFACE','LINE'),name
         if val(0,rec)=='CIRCLE':
             assert val(39,rec)>0 and val(40,rec)>0 and math.isclose(math.sqrt(sum(v*v for v in val(210,rec))),1,abs_tol=1e-8),name
+    # Nodes are local POINTs in the block, not generated model-space points.
+    markers=call('ly:linked-node-records',spec)
+    assert len(markers or [])==len(spec[7]),name
+    for port,marker in zip(spec[7],markers or []):
+        assert val(0,marker)=='POINT' and val(10,marker)==port[1],name
+        assert val(8,marker)==('LY_GUIES_EXT' if port[0]=='GUIDE' else 'LY_NODES')
+    if markers:
+        assert call('ly:detail-equal',markers,markers),name
+        assert not call('ly:detail-equal',markers,markers[:-1]),name
     # every original planar cap/box not removed by the declared runs is unchanged
     runs=(assoc(name,env[0]['ly:detail-runs']) or [name])[1:]
     removed={i+j for i,c,stride,skip,*_ in runs for j in range(c) if j%stride<skip}
     assert [r for r in detail if val(0,r)!='CIRCLE']==[r for i,r in enumerate(full) if i not in removed],name
     mesh_count+=len(full);detail_count+=len(detail);light_count+=len(light)
-print(f'PASS 126 parts: {mesh_count} mesh / {detail_count} detailed / {light_count} light entities; tube axes, rosette count, planar faces validated.')
+print(f'PASS {len(env[0]["ly:specs"])} parts: {mesh_count} mesh / {detail_count} detailed / {light_count} light entities; tube axes, rosette count, planar faces validated.')
+
+# Exercise block snapshot & actual write-call sequence in a small fake database,
+# without claiming to emulate AutoCAD's display, snapping or native ERASE.
+spec=next(s for s in env[0]['ly:specs'] if s[0]=='MOD-V-2000')
+name=spec[1]
+full=parse((root/'Blocs'/(name+'.lyb')).read_text())[1:]
+geometry=call('ly:detail-light',spec,full)
+markers=call('ly:linked-node-records',spec)
+writes=[]
+def write(rec=None):
+    if rec is None:return None
+    writes.append(rec)
+    return True
+ns['BUILTIN']['entmake']=write
+assert call('ly:detail-write',name,geometry+markers)
+assert val(0,writes[0])=='BLOCK' and val(0,writes[-1])=='ENDBLK'
+assert writes[1:-1]==geometry+markers
+def set_database(records):
+    ents=records+[[Pair(0,'ENDBLK')]]
+    ns['BUILTIN'].update(tblsearch=lambda table,n: [Pair(-2,1),Pair(70,0),[10,0.,0.,0.]],
+                         entget=lambda e:ents[e-1],entnext=lambda e:e+1,
+                         logand=lambda a,b:a&b, **{'/=':lambda a,b:a!=b},
+                         **{'ly:spec':lambda n:spec})
+set_database(geometry)
+assert call('ly:detail-snapshot',name)==[geometry,None]
+set_database(geometry+markers)
+assert call('ly:detail-snapshot',name)==[geometry,markers]
+assert call('ly:detail-existing',name)==geometry
+wrong=[Pair(0,'POINT'),Pair(8,'LY_NODES'),[10,0,0,9999]]
+set_database(geometry+[wrong]+markers[1:])
+assert not call('ly:detail-snapshot',name)
+set_database(geometry+[[Pair(0,'POINT'),Pair(8,'NOT_OURS'),[10,0,0,0]]])
+assert not call('ly:detail-snapshot',name)
+print('PASS linked POINT definitions for every catalog part; BLOCK/POINT/ENDBLK write sequence; canonical snapshot and unknown marker rejection.')

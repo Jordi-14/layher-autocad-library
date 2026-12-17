@@ -10,12 +10,12 @@ from test_lyline_kernel import BUILTIN, GLOBAL, FUN, Sym, parse, seq, call, trut
 root = Path(__file__).resolve().parents[1]
 forms = parse((root / 'LayherSnap.lsp').read_text())
 names = {'ly:val', 'ly:unit', 'ly:positive', 'ly:world', 'ly:ports', 'ly:ros',
-         'ly:near', 'ly:pick', 'ly:code', 'ly:spec', 'ly:compatible', 'ly:nodes', 'ly:layer', 'ly:layers', 'ly:ready'}
+         'ly:near', 'ly:pick', 'ly:code', 'ly:spec', 'ly:compatible', 'ly:nodes', 'ly:layers-present', 'ly:layer-command-idle', 'ly:layer-visibility', 'ly:layers', 'ly:context-ok', 'ly:ready'}
 env = [GLOBAL]
 for f in forms:
     if f[0] == 'defun' and f[1] in names:
         seq([f], env)
-    elif f[0] == 'setq' and f[1] in ('ly:specs','ly:legacy-specs','ly:tol'):
+    elif f[0] == 'setq' and f[1] in ('ly:specs','ly:legacy-specs','ly:tol','ly:layer-specs'):
         seq([f], env)
 # The small evaluator represents ordinary lists as Python lists. Tuple pairs
 # here model DXF dotted pairs, whose cdr is a scalar rather than a list.
@@ -82,22 +82,47 @@ BUILTIN['getpoint']=lambda *args:[0,0,100]
 check(run('ly:pick','test',nodes,'TOP')==[0,0,100],'valid TOP picker returns exact connection')
 BUILTIN['getpoint']=lambda *args:[0,0,105]
 check(not truth(run('ly:pick','test',nodes,'TOP')),'out-of-tolerance point is rejected')
-# Confirm no attempt to modify a pre-existing layer, and a failed creation
-# returns before an insertion command can request points.
-old_cons=BUILTIN['cons']
-BUILTIN['cons']=lambda a,b: old_cons(a,b) if b is None or isinstance(b,list) else (a,b)
-created=[]; existing={'LY_COLLARS'}
-BUILTIN['tblsearch']=lambda table,name: [(2,name)] if name in existing else None
-
-def make_layer(data):
-    name=next(row[1] for row in data if isinstance(row,tuple) and row[0]==2)
-    subclasses=[row[-1] for row in data if isinstance(row,(tuple,list)) and row[0]==100]
-    assert subclasses == ["AcDbSymbolTableRecord", "AcDbLayerTableRecord"], "Missing layer DXF subclass markers"
-    created.append(name); existing.add(name); return data
-BUILTIN['entmake']=make_layer
-check(run('ly:layers') and len(created)==7 and 'LY_COLLARS' not in created, 'existing layer preserved; only missing layers created')
-check(run('ly:layers') and len(created)==7, 'repeat layer preparation is idempotent')
-existing.clear(); BUILTIN['entmake']=lambda data:None
-BUILTIN['getvar']=lambda name: {'TILEMODE':1,'INSUNITS':4}[name]
-check(not truth(run('ly:ready')), 'failed layer creation aborts command preparation')
+# Only explicit initialization can change the layer table; one complete native
+# command with all required tokens, no updates to existing layer records.
+existing={'LY_COLLARS': 8}; invocations=[]; flags={'TILEMODE':1,'INSUNITS':4,'CLAYER':'0','CMDACTIVE':0}
+BUILTIN['getvar']=lambda name:flags[name]
+BUILTIN['logand']=lambda a,b:a&b
+BUILTIN['tblsearch']=lambda table,name: [(2,name),(62,existing[name])] if name in existing else None
+BUILTIN['vl-catch-all-error-p']=lambda result: False
+BUILTIN['vl-catch-all-apply']=lambda fn,args:call(fn,args,env)
+def native_layer(*args):
+    invocations.append(args)
+    assert args[0]=='_.-LAYER' and args[-1]==''
+    i=1
+    while i<len(args)-1:
+        opt=args[i]; name=args[i+1]
+        if opt=='_New':
+            assert name not in existing
+            existing[name]=7;i+=2
+        elif opt=='_Color':
+            existing[args[i+2]]=int(name);i+=3
+        elif opt in ('_On','_Off'):
+            existing[name]=abs(existing[name])*(1 if opt=='_On' else -1);i+=2
+        else: raise AssertionError(opt)
+    return None
+BUILTIN['command-s']=native_layer
+BUILTIN['entmake']=lambda *args: (_ for _ in ()).throw(AssertionError('Direct layer table entmake'))
+BUILTIN['entmod']=lambda *args: (_ for _ in ()).throw(AssertionError('Direct layer table entmod'))
+check(not truth(run('ly:ready')) and len(invocations)==0,'missing layers: interactive preflight refuses without modifying data')
+flags['CMDACTIVE']=1
+check(not truth(run('ly:layers')) and len(invocations)==0,'active native command blocks initialization')
+flags['CMDACTIVE']=0
+check(run('ly:layers') and len(invocations)==1 and len(existing)==8 and existing['LY_COLLARS']==8,'batch native setup: all missing layers created once, existing layer preserved')
+check(run('ly:layers') and len(invocations)==1,'repeat layer preparation is idempotent')
+check(run('ly:ready') and len(invocations)==1,'ready interactive command has read-only layer preflight')
+run('ly:layer-visibility','LY_NODES',None)
+check(existing['LY_NODES']==-3 and len(invocations)==2,'nodes off through completed native layer command')
+run('ly:layer-visibility','LY_NODES',None)
+check(len(invocations)==2,'repeating hidden state does not touch layer')
+flags['CMDACTIVE']=1
+run('ly:layer-visibility','LY_NODES',True)
+check(existing['LY_NODES']==-3 and len(invocations)==2,'active command blocks layer visibility changes')
+flags['CMDACTIVE']=0
+run('ly:layer-visibility','LY_NODES',True)
+check(existing['LY_NODES']==3 and len(invocations)==3,'nodes on through completed native layer command')
 print('All connection regression checks passed (no AutoCAD UI or database emulation).')

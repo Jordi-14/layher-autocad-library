@@ -45,6 +45,10 @@ MOD-UB-H-3072,LY_MOD_UB_H_3072,U ledgers / Travessers U,3072 mm connection span;
 MOD-D-732-1000,LY_MOD_D_732_1000,Diagonals / Diagonals,732 x 1000 mm,Diagonal 732 x 1000 mm / Diagonal 732 x 1000 mm,NOMINAL
 MOD-D-732-1500,LY_MOD_D_732_1500,Diagonals / Diagonals,732 x 1500 mm,Diagonal 732 x 1500 mm / Diagonal 732 x 1500 mm,NOMINAL
 MOD-D-732-2000,LY_MOD_D_732_2000,Diagonals / Diagonals,732 x 2000 mm,Diagonal 732 x 2000 mm / Diagonal 732 x 2000 mm,NOMINAL
+MOD-D-1036-500,LY_MOD_D_1036_500,Diagonals / Diagonals,1036 x 500 mm,Diagonal 1036 x 500 mm / Diagonal 1036 x 500 mm,NOMINAL
+MOD-D-1036-1000,LY_MOD_D_1036_1000,Diagonals / Diagonals,1036 x 1000 mm,Diagonal 1036 x 1000 mm / Diagonal 1036 x 1000 mm,NOMINAL
+MOD-D-1036-1500,LY_MOD_D_1036_1500,Diagonals / Diagonals,1036 x 1500 mm,Diagonal 1036 x 1500 mm / Diagonal 1036 x 1500 mm,NOMINAL
+MOD-D-1036-2000,LY_MOD_D_1036_2000,Diagonals / Diagonals,1036 x 2000 mm,Diagonal 1036 x 2000 mm / Diagonal 1036 x 2000 mm,NOMINAL
 MOD-D-1088-1000,LY_MOD_D_1088_1000,Diagonals / Diagonals,1088 x 1000 mm,Diagonal 1088 x 1000 mm / Diagonal 1088 x 1000 mm,NOMINAL
 MOD-D-1088-1500,LY_MOD_D_1088_1500,Diagonals / Diagonals,1088 x 1500 mm,Diagonal 1088 x 1500 mm / Diagonal 1088 x 1500 mm,NOMINAL
 MOD-D-1088-2000,LY_MOD_D_1088_2000,Diagonals / Diagonals,1088 x 2000 mm,Diagonal 1088 x 2000 mm / Diagonal 1088 x 2000 mm,NOMINAL

@@ -150,7 +150,7 @@ for w in (1572,2072,2572,3072):
             [("END",(0,0,0)),("END",(w,0,0))],u_profile(w,100,70,bridge),
             "U ledgers / Travessers U",f"{w} mm connection span; profile schematic")
 for width,rise in sorted(set((w,h) for w in SPANS for h in DIAGONAL_RISES) |
-                         {(w,h) for w in (2000,2072) for h in (500,1000,1500,2000)}):
+                         {(w,h) for w in (1036,2000,2072) for h in (500,1000,1500,2000)}):
     add(f"MOD-D-{width}-{rise}","D",width,rise,0,f"Diagonal {width} x {rise} mm",f"Diagonal {width} x {rise} mm",
         [("END",(0,0,0)),("END",(width,0,rise))],beam(width,rise),
             "Diagonals / Diagonals",f"{width} x {rise} mm")
