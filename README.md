@@ -6,6 +6,16 @@ LayherSnap is an independent community project for working with modular scaffold
 
 **Help build the library!** Missing a standard, ledger, diagonal, platform or accessory? Open a [component request](https://github.com/Jordi-14/layher-autocad-library/issues/new?template=component_request.md) or submit a pull request.
 
+## v0.5.0 — Reversible detail levels
+
+Run `LYDETAIL` → `Light`, `Detailed`, or `Mesh`. It redefines only recognized, unchanged library block definitions in the current drawing; all INSERT identities, transforms, part codes, ports and existing node markers remain untouched. New blocks follow the drawing's mode. The choice is stored per drawing; a new drawing starts in Light. The Status option reports the current mode. Run REGEN separately if needed.
+
+- **Light**: one analytic thick-circle cylindrical surface per standard, one per rosette, one per ledger/diagonal/tube, plus simple accessory/deck envelopes. Spigots and connection-head detail are omitted visually, not from the port metadata.
+- **Detailed**: original nominal envelope, fittings, profiles, spigots and caps. Cylindrical walls become analytic thick circles; original planar cap faces and box geometry are retained. The nominal catalogue changes from 12,674 mesh entities to 8,512 drawing entities (not a measured rendering-time improvement).
+- **Mesh**: the exact previous v0.4.0 mesh geometry. Use it if you need the earlier visual representation.
+
+Thick circles represent uncapped cylindrical *surfaces*, not ACIS solids. In Detailed mode the original polygonal caps remain, so tiny rim differences from the old tessellation are intentional. The switch leaves legacy, private, customized, xref and unknown blocks untouched; it never replaces arbitrary drawing objects. Back up your work before testing; runtime testing on AutoCAD Mac is still pending. No new structural or manufacturing validation.
+
 ## v0.4.0 — Stage-specific EV and U components
 
 19 independently generated schematic layout blocks: five EV transoms, eight reinforced/bridging U-ledgers, four EV deck bay envelopes, one swivelling jack, and one double coupler. 126 definitions total. The exact horizontal connection centers match the corresponding modular grid; Tab selects a specific profile and F saves a favorite. Ordinary ledgers remain the default. Reference accessories and decks have no inferred snap ports. Distinct catalog products are not asserted mechanically interchangeable. No third-party model geometry is included.

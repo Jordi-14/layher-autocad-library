@@ -6,6 +6,16 @@ LayherSnap és un projecte comunitari independent per treballar amb bastides mod
 
 **Ajuda a fer créixer la biblioteca!** Hi trobes a faltar un muntant, travesser, diagonal, plataforma o accessori? Obre una [petició de peça](https://github.com/Jordi-14/layher-autocad-library/issues/new?template=component_request.md) o envia una pull request.
 
+## v0.5.0 — Nivells de detall reversibles
+
+`LYDETAIL` → `Light`, `Detailed` o `Mesh`. Canvia nomes les definicions canonques de la biblioteca al dibuix: manté insercions, coordenades, girs, codis, ports i nodes. Els blocs nous segueixen el mode del dibuix, que es desa per dibuix. Els dibuixos nous comencen en Light. Status mostra el mode; fes REGEN separadament si cal.
+
+- **Light**: un cilindre per muntant, un per roseta, un per travesser/diagonal/tub; plataformes i accessoris com envolupants. Sense detall visual d'espigues o caps.
+- **Detailed**: manté unions, perfils, espigues, cares planes dels caps i caixes nominals. Les parets cilíndriques són cercles amb gruix d'extrusió natiu, no malles triangulades (12.674 → 8.512 entitats al catàleg nominal).
+- **Mesh**: malla exacta anterior v0.4.0.
+
+Els cilindres són superfícies extruïdes natives, no sòlids ACIS. Detailed conserva els caps poligonals originals, amb una petita diferència a la vora respecte a la superfície circular. No modifica blocs personals, privats, antics ni xrefs. Fes una còpia i comprova el funcionament; la prova interactiva en AutoCAD Mac encara està pendent. No és una validació estructural.
+
 ## v0.4.0 — Peces especials Event i perfil U
 
 19 blocs esquemàtics de generació pròpia: cinc bigues Event, vuit travessers U reforçats i bigues pont U, quatre envolupants de plataforma Event, un gat articulat i una abraçadora doble. 126 definicions en total. Els centres de connexió horitzontals corresponen a la graella modular exacta; Tab alterna perfils i F desa una preferida. El travesser ordinari continua sent el predeterminat. Les plataformes i els accessoris de referència no tenen nodes inferits. No es declara equivalència mecànica entre productes ni es redistribueixen geometries de tercers.

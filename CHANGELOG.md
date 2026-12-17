@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+- New LYDETAIL drawing-specific Light / Detailed / Mesh switch.
+- Light analytic extrusions, simplified envelopes; exact snap port metadata retained.
+- Detailed replaces cylindrical wall facets with native thick circles, retaining original caps and rectangular profiles.
+- Original Mesh geometry retained; noncanonical and legacy definitions left untouched.
+- Offline geometry and catalogue validation; interactive AutoCAD verification pending.
+
 ## v0.4.0 — Event and U-profile stage components
 - Add 19 independently generated nominal layout models, bringing the library to 126 definitions.
 - Preserve exact modular endpoints; Tab selects distinct O, EV and U profiles. Reference-only decks and accessories have no guessed connection markers.
