@@ -6,6 +6,10 @@ LayherSnap és un projecte comunitari independent per treballar amb bastides mod
 
 **Ajuda a fer créixer la biblioteca!** Hi trobes a faltar un muntant, travesser, diagonal, plataforma o accessori? Obre una [petició de peça](https://github.com/Jordi-14/layher-autocad-library/issues/new?template=component_request.md) o envia una pull request.
 
+## v0.3.3 — Creació de capes a AutoCAD per a Mac
+
+Corregits els marcadors DXF que faltaven en crear capes noves. Verificat a AutoCAD 2026 per a Mac: LYINIT crea les capes necessàries i inicialitza els nodes. Es mantenen les capes existents i les geometries del catàleg. Torna a carregar el LayherSnap.lsp actualitzat a la teva carpeta 0.3.2.
+
 ## v0.3.2 — Cotes exactes i famílies de graella
 
 Les cotes comercials arrodonides (p. ex., 2,07 m) ja no determinen la geometria. Les separacions horitzontals entre eixos són 732, 1036, 1088, 1286, 1400, 1572, 2072, 2572 i 3072 mm. La sèrie mètrica separada inclou 500, 1000, 1500, 2000, 2500 i 3000 mm. Els muntants mantenen les seves alçades mètriques i rosetes cada 500 mm. Les sis diagonals en planta tenen parelles de mòduls definides explícitament.

@@ -91,6 +91,8 @@ BUILTIN['tblsearch']=lambda table,name: [(2,name)] if name in existing else None
 
 def make_layer(data):
     name=next(row[1] for row in data if isinstance(row,tuple) and row[0]==2)
+    subclasses=[row[-1] for row in data if isinstance(row,(tuple,list)) and row[0]==100]
+    assert subclasses == ["AcDbSymbolTableRecord", "AcDbLayerTableRecord"], "Missing layer DXF subclass markers"
     created.append(name); existing.add(name); return data
 BUILTIN['entmake']=make_layer
 check(run('ly:layers') and len(created)==7 and 'LY_COLLARS' not in created, 'existing layer preserved; only missing layers created')

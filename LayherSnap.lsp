@@ -1,6 +1,6 @@
 ; LayherSnap Community — geometry only, not structural validation.
 ; Simplified demonstration and nominal layout pieces. Not real product references.
-(setq ly:version "0.3.2")
+(setq ly:version "0.3.3")
 (setq ly:specs '(
  ("DEMO-B" "LY_DEMO_B" "B" 0 100 0 "Demo collar / Collar de prova" (("ROS" (0 0 0)) ("TOP" (0 0 100))) "DEMO")
  ("DEMO-V" "LY_DEMO_V" "V" 0 1000 0 "Demo vertical / Muntant de prova" (("BOTTOM" (0 0 0)) ("TOP" (0 0 1000)) ("ROS" (0 0 400)) ("ROS" (0 0 900))) "DEMO")
@@ -175,9 +175,14 @@
 (defun ly:layername (k)
   (cond ((= k "V") "LY_MUNTANTS") ((= k "B") "LY_COLLARS") ((= k "H") "LY_TRAVESSERS") ((= k "R") "LY_REFERENCIA") ((= k "E") "LY_REFERENCIA") ((= k "T") "LY_TUBS") (T "LY_DIAGONALS")))
 (defun ly:layer (n c)
-  ; Never change an existing layer's settings or invoke the layer palette.
+  ; AutoCAD 2026 for Mac requires the DXF symbol/layer subclass markers.
+  ; Preserve existing layers; verify the result in the symbol table.
   (or (tblsearch "LAYER" n)
-      (entmake (list '(0 . "LAYER") (cons 2 n) '(70 . 0) (cons 62 c) '(6 . "CONTINUOUS")))))
+      (progn
+        (entmake (list '(0 . "LAYER") '(100 . "AcDbSymbolTableRecord")
+                       '(100 . "AcDbLayerTableRecord") (cons 2 n)
+                       '(70 . 0) (cons 62 c) '(6 . "Continuous")))
+        (tblsearch "LAYER" n))))
 (defun ly:layers ()
   (and (ly:layer "LY_MUNTANTS" 8) (ly:layer "LY_COLLARS" 8)
        (ly:layer "LY_TRAVESSERS" 8) (ly:layer "LY_DIAGONALS" 30)
@@ -245,7 +250,7 @@
 (defun ly:ready ()
   (cond ((/= (getvar "TILEMODE") 1) (prompt (ly:msg "\nWork in model space (MODEL)." "\nTreballa a Model Space (MODEL).")) nil)
         ((not (member (getvar "INSUNITS") '(0 4))) (prompt (ly:msg "\nDrawing units are not millimetres. No automatic scaling. Check INSUNITS." "\nDibuix no configurat en mm. No es fara cap escalat automatic. Revisa INSUNITS.")) nil)
-        ((not (ly:layers)) (prompt (ly:msg "\nCould not prepare LayherSnap layers. Finish other active commands and try LYINIT again." "\nNo s'han pogut preparar les capes LayherSnap. Acaba les ordres actives i torna a executar LYINIT.")) nil)
+        ((not (ly:layers)) (prompt (ly:msg "\nCould not create the required LayherSnap layers. Check drawing permissions and active commands, then retry LYINIT." "\nNo s'han pogut crear les capes LayherSnap. Comprova els permisos del dibuix i les ordres actives; torna a executar LYINIT.")) nil)
         (T T)))
 (defun ly:unit (d / sx sy sz)
   (setq sx (ly:val 41 d 1.0) sy (ly:val 42 d 1.0) sz (ly:val 43 d 1.0))

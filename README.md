@@ -6,6 +6,10 @@ LayherSnap is an independent community project for working with modular scaffold
 
 **Help build the library!** Missing a standard, ledger, diagonal, platform or accessory? Open a [component request](https://github.com/Jordi-14/layher-autocad-library/issues/new?template=component_request.md) or submit a pull request.
 
+## v0.3.3 — Layer creation on AutoCAD for Mac
+
+Fixed missing DXF subclass markers when creating new layers. Verified on AutoCAD 2026 for Mac: LYINIT creates the required layers and initializes node snaps. Existing layers and catalog geometry remain unchanged. Reload the updated LayherSnap.lsp in your current 0.3.2 folder.
+
 ## v0.3.2 — Exact grid dimensions and separate bay families
 
 Rounded catalogue labels (e.g. 2.07 m) no longer define the connection geometry. System bay centres are 732, 1036, 1088, 1286, 1400, 1572, 2072, 2572 and 3072 mm. The separate metric series includes 500, 1000, 1500, 2000, 2500 and 3000 mm. Standard heights and 500 mm rosette intervals are unchanged. Six plan braces use explicit bay pairs.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3
+
+- Fix native layer creation on AutoCAD 2026 for Mac by including the symbol-table and layer-table DXF subclasses and verifying the resulting table record. Verified LYINIT on a drawing initially containing only layer 0. Preserve existing layers. No catalog geometry changes.
+
 ## 0.3.2
 
 - Correct nominal connection spacings to exact modular dimensions; add separate metric ledger series and documented EV100/EV104 vertical and plan-brace layouts. 101 schematic nominal models + 6 demo models.
