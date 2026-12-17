@@ -69,8 +69,8 @@ check(len(bottoms)==4 and all(run('ly:near', q, nodes, 'TOP', e) for q,_,e in bo
 check(run('ly:spec','LY_MOD_H_2070')[8]=='LEGACY','legacy drawing geometry is recognized without redefining')
 check(not run('ly:code','MOD-H-2070'),'legacy code unavailable for new insertions')
 check(not run('ly:compatible',['H'],2070,0),'rounded 2070 mm is not accepted as a 2072 mm connection')
-check([s[0] for s in run('ly:compatible',['H'],2072,0)]==['MOD-H-2072'],'exact 2072 mm ledger selected')
-check([s[0] for s in run('ly:compatible',['H'],2000,0)]==['MOD-H-2000'],'exact 2000 mm metric ledger selected')
+check([s[0] for s in run('ly:compatible',['H'],2072,0)]==['MOD-H-2072','MOD-EV-H-2072','MOD-U-H-2072','MOD-UB-H-2072'],'exact 2072 mm O, EV and U variants, ordinary ledger first')
+check([s[0] for s in run('ly:compatible',['H'],2000,0)]==['MOD-H-2000','MOD-EV-H-2000'],'exact 2000 mm metric variants, ordinary ledger first')
 check(not run('ly:near',[2070,0,0],ros,'ROS',None),'2 mm gap fails strict geometry check')
 # A missing or wrong-kind marker must return before getpoint can be invoked.
 def unexpected_prompt(*args):

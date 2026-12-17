@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.4.0 — Event and U-profile stage components
+- Add 19 independently generated nominal layout models, bringing the library to 126 definitions.
+- Preserve exact modular endpoints; Tab selects distinct O, EV and U profiles. Reference-only decks and accessories have no guessed connection markers.
+- Add source notes and regression coverage. No imported model geometry or project-specific files are included.
+
 ## 0.3.3
 
 - Fix native layer creation on AutoCAD 2026 for Mac by including the symbol-table and layer-table DXF subclasses and verifying the resulting table record. Verified LYINIT on a drawing initially containing only layer 0. Preserve existing layers. No catalog geometry changes.

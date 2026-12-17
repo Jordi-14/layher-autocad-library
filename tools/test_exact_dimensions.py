@@ -76,3 +76,11 @@ run('c:lydefault')
 check(settings['LAYHERSNAP_COMMUNITY_LINE_GRID']=='SYSTEM','LYDEFAULT EV104 persists SYSTEM grid')
 check(set(map(tuple,[[p[0][0],p[0][1],p[0][2],p[1]] for p in run('ly:line-load-prefs')]))==set(map(tuple,[[p[0][0],p[0][1],p[0][2],p[1]] for p in prefs])),'LYDEFAULT EV104 favorites survive persistence round trip')
 check(any('EV104 favorites and SYSTEM grid saved' in m for m in messages),'LYDEFAULT reports success only after persistence')
+
+# Special stage components preserve exact port geometry and remain distinct variants.
+for code in ('MOD-EV-H-2072','MOD-U-H-2072','MOD-UB-H-2072'):
+    spec=run('ly:code',code)
+    check(spec[7]==[['END',[0,0,0]],['END',[2072,0,0]]],f'{code}: exact distinct stage connector')
+for code in ('MOD-EV-DECK-1036-2072','MOD-JACK-SWIVEL-600','MOD-COUPLER-DOUBLE-48'):
+    spec=run('ly:code',code)
+    check(spec[2]=='R' and not spec[7],f'{code}: reference only, no unverified snap nodes')

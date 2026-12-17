@@ -1,6 +1,6 @@
 ; LayherSnap Community — geometry only, not structural validation.
 ; Simplified demonstration and nominal layout pieces. Not real product references.
-(setq ly:version "0.3.3")
+(setq ly:version "0.4.0")
 (setq ly:specs '(
  ("DEMO-B" "LY_DEMO_B" "B" 0 100 0 "Demo collar / Collar de prova" (("ROS" (0 0 0)) ("TOP" (0 0 100))) "DEMO")
  ("DEMO-V" "LY_DEMO_V" "V" 0 1000 0 "Demo vertical / Muntant de prova" (("BOTTOM" (0 0 0)) ("TOP" (0 0 1000)) ("ROS" (0 0 400)) ("ROS" (0 0 900))) "DEMO")
@@ -39,6 +39,19 @@
  ("MOD-H-2572" "LY_MOD_H_2572" "H" 2572 0 0 "Ledger 2572 mm / Travesser 2572 mm" (("END" (0 0 0)) ("END" (2572 0 0))) "NOMINAL")
  ("MOD-H-3000" "LY_MOD_H_3000" "H" 3000 0 0 "Ledger 3000 mm / Travesser 3000 mm" (("END" (0 0 0)) ("END" (3000 0 0))) "NOMINAL")
  ("MOD-H-3072" "LY_MOD_H_3072" "H" 3072 0 0 "Ledger 3072 mm / Travesser 3072 mm" (("END" (0 0 0)) ("END" (3072 0 0))) "NOMINAL")
+ ("MOD-EV-H-1000" "LY_MOD_EV_H_1000" "H" 1000 0 0 "Event transom 1000 mm / Viga Event 1000 mm" (("END" (0 0 0)) ("END" (1000 0 0))) "NOMINAL")
+ ("MOD-EV-H-1036" "LY_MOD_EV_H_1036" "H" 1036 0 0 "Event transom 1036 mm / Viga Event 1036 mm" (("END" (0 0 0)) ("END" (1036 0 0))) "NOMINAL")
+ ("MOD-EV-H-2000" "LY_MOD_EV_H_2000" "H" 2000 0 0 "Event transom 2000 mm / Viga Event 2000 mm" (("END" (0 0 0)) ("END" (2000 0 0))) "NOMINAL")
+ ("MOD-EV-H-2072" "LY_MOD_EV_H_2072" "H" 2072 0 0 "Event transom 2072 mm / Viga Event 2072 mm" (("END" (0 0 0)) ("END" (2072 0 0))) "NOMINAL")
+ ("MOD-EV-H-2572" "LY_MOD_EV_H_2572" "H" 2572 0 0 "Event transom 2572 mm / Viga Event 2572 mm" (("END" (0 0 0)) ("END" (2572 0 0))) "NOMINAL")
+ ("MOD-U-H-1572" "LY_MOD_U_H_1572" "H" 1572 0 0 "Reinforced U-ledger 1572 mm / Travesser U reforcat 1572 mm" (("END" (0 0 0)) ("END" (1572 0 0))) "NOMINAL")
+ ("MOD-UB-H-1572" "LY_MOD_UB_H_1572" "H" 1572 0 0 "U-bridging ledger 1572 mm / Biga pont U 1572 mm" (("END" (0 0 0)) ("END" (1572 0 0))) "NOMINAL")
+ ("MOD-U-H-2072" "LY_MOD_U_H_2072" "H" 2072 0 0 "Reinforced U-ledger 2072 mm / Travesser U reforcat 2072 mm" (("END" (0 0 0)) ("END" (2072 0 0))) "NOMINAL")
+ ("MOD-UB-H-2072" "LY_MOD_UB_H_2072" "H" 2072 0 0 "U-bridging ledger 2072 mm / Biga pont U 2072 mm" (("END" (0 0 0)) ("END" (2072 0 0))) "NOMINAL")
+ ("MOD-U-H-2572" "LY_MOD_U_H_2572" "H" 2572 0 0 "Reinforced U-ledger 2572 mm / Travesser U reforcat 2572 mm" (("END" (0 0 0)) ("END" (2572 0 0))) "NOMINAL")
+ ("MOD-UB-H-2572" "LY_MOD_UB_H_2572" "H" 2572 0 0 "U-bridging ledger 2572 mm / Biga pont U 2572 mm" (("END" (0 0 0)) ("END" (2572 0 0))) "NOMINAL")
+ ("MOD-U-H-3072" "LY_MOD_U_H_3072" "H" 3072 0 0 "Reinforced U-ledger 3072 mm / Travesser U reforcat 3072 mm" (("END" (0 0 0)) ("END" (3072 0 0))) "NOMINAL")
+ ("MOD-UB-H-3072" "LY_MOD_UB_H_3072" "H" 3072 0 0 "U-bridging ledger 3072 mm / Biga pont U 3072 mm" (("END" (0 0 0)) ("END" (3072 0 0))) "NOMINAL")
  ("MOD-D-732-1000" "LY_MOD_D_732_1000" "D" 732 1000 0 "Diagonal 732 x 1000 mm / Diagonal 732 x 1000 mm" (("END" (0 0 0)) ("END" (732 0 1000))) "NOMINAL")
  ("MOD-D-732-1500" "LY_MOD_D_732_1500" "D" 732 1500 0 "Diagonal 732 x 1500 mm / Diagonal 732 x 1500 mm" (("END" (0 0 0)) ("END" (732 0 1500))) "NOMINAL")
  ("MOD-D-732-2000" "LY_MOD_D_732_2000" "D" 732 2000 0 "Diagonal 732 x 2000 mm / Diagonal 732 x 2000 mm" (("END" (0 0 0)) ("END" (732 0 2000))) "NOMINAL")
@@ -100,6 +113,10 @@
  ("MOD-DECK-610-2072" "LY_MOD_DECK_610_2072" "R" 0 0 0 "Deck bay envelope 610 x 2072 mm / Envolupant plataforma 610 x 2072 mm" () "NOMINAL")
  ("MOD-DECK-610-2572" "LY_MOD_DECK_610_2572" "R" 0 0 0 "Deck bay envelope 610 x 2572 mm / Envolupant plataforma 610 x 2572 mm" () "NOMINAL")
  ("MOD-DECK-610-3072" "LY_MOD_DECK_610_3072" "R" 0 0 0 "Deck bay envelope 610 x 3072 mm / Envolupant plataforma 610 x 3072 mm" () "NOMINAL")
+ ("MOD-EV-DECK-1000-1000" "LY_MOD_EV_DECK_1000_1000" "R" 0 0 0 "Event deck bay envelope 1000 x 1000 mm / Plataforma Event 1000 x 1000 mm" () "NOMINAL")
+ ("MOD-EV-DECK-1000-2000" "LY_MOD_EV_DECK_1000_2000" "R" 0 0 0 "Event deck bay envelope 1000 x 2000 mm / Plataforma Event 1000 x 2000 mm" () "NOMINAL")
+ ("MOD-EV-DECK-1036-1036" "LY_MOD_EV_DECK_1036_1036" "R" 0 0 0 "Event deck bay envelope 1036 x 1036 mm / Plataforma Event 1036 x 1036 mm" () "NOMINAL")
+ ("MOD-EV-DECK-1036-2072" "LY_MOD_EV_DECK_1036_2072" "R" 0 0 0 "Event deck bay envelope 1036 x 2072 mm / Plataforma Event 1036 x 2072 mm" () "NOMINAL")
  ("MOD-TOE-732" "LY_MOD_TOE_732" "R" 0 0 0 "Toe board bay envelope 732 mm / Envolupant socol 732 mm" () "NOMINAL")
  ("MOD-TOE-1088" "LY_MOD_TOE_1088" "R" 0 0 0 "Toe board bay envelope 1088 mm / Envolupant socol 1088 mm" () "NOMINAL")
  ("MOD-TOE-1400" "LY_MOD_TOE_1400" "R" 0 0 0 "Toe board bay envelope 1400 mm / Envolupant socol 1400 mm" () "NOMINAL")
@@ -110,6 +127,8 @@
  ("MOD-JACK-200" "LY_MOD_JACK_200" "R" 0 0 0 "Base jack envelope 200 mm / Gat de base esquematic 200 mm" () "NOMINAL")
  ("MOD-JACK-400" "LY_MOD_JACK_400" "R" 0 0 0 "Base jack envelope 400 mm / Gat de base esquematic 400 mm" () "NOMINAL")
  ("MOD-JACK-600" "LY_MOD_JACK_600" "R" 0 0 0 "Base jack envelope 600 mm / Gat de base esquematic 600 mm" () "NOMINAL")
+ ("MOD-JACK-SWIVEL-600" "LY_MOD_JACK_SWIVEL_600" "R" 0 0 0 "Swivelling base jack nominal 600 mm / Gat articulat nominal 600 mm" () "NOMINAL")
+ ("MOD-COUPLER-DOUBLE-48" "LY_MOD_COUPLER_DOUBLE_48" "R" 0 0 0 "Double coupler 48.3 mm schematic / Abracadora fixa doble 48.3 mm esquematica" () "NOMINAL")
 ; END GENERATED NOMINAL PARTS
 ))
 ; BEGIN LEGACY SPECS

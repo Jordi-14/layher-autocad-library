@@ -6,6 +6,10 @@ LayherSnap és un projecte comunitari independent per treballar amb bastides mod
 
 **Ajuda a fer créixer la biblioteca!** Hi trobes a faltar un muntant, travesser, diagonal, plataforma o accessori? Obre una [petició de peça](https://github.com/Jordi-14/layher-autocad-library/issues/new?template=component_request.md) o envia una pull request.
 
+## v0.4.0 — Peces especials Event i perfil U
+
+19 blocs esquemàtics de generació pròpia: cinc bigues Event, vuit travessers U reforçats i bigues pont U, quatre envolupants de plataforma Event, un gat articulat i una abraçadora doble. 126 definicions en total. Els centres de connexió horitzontals corresponen a la graella modular exacta; Tab alterna perfils i F desa una preferida. El travesser ordinari continua sent el predeterminat. Les plataformes i els accessoris de referència no tenen nodes inferits. No es declara equivalència mecànica entre productes ni es redistribueixen geometries de tercers.
+
 ## v0.3.3 — Creació de capes a AutoCAD per a Mac
 
 Corregits els marcadors DXF que faltaven en crear capes noves. Verificat a AutoCAD 2026 per a Mac: LYINIT crea les capes necessàries i inicialitza els nodes. Es mantenen les capes existents i les geometries del catàleg. Torna a carregar el LayherSnap.lsp actualitzat a la teva carpeta 0.3.2.
@@ -65,22 +69,26 @@ Quan diverses peces tinguin el mateix extrem vàlid, prem **Tab** per escollir l
 
 Executa `LYDEFAULT` per consultar les preferències i definir-ne una pel codi exacte de peça. Introdueix `-CODI` per restablir la preferència d'aquella mida, o prem Enter per sortir. Sempre pots alternar variants amb Tab.
 
-## Catàleg CAD — 107 definicions
+## Catàleg CAD — 126 definicions
 
-Consulta el [catàleg CSV](../CAD/catalog.csv), amb 101 models de dimensions nominals. Els sis blocs `DEMO-` continuen disponibles.
+Consulta el [catàleg CSV](../CAD/catalog.csv), amb 120 models de dimensions nominals. Els sis blocs `DEMO-` continuen disponibles.
 
 | Família | Models nominals |
 | --- | ---: |
 | Muntants amb/sense espiga esquemàtica | 14 |
-| Travessers | 15 |
+| Travessers O | 15 |
+| Bigues Event | 5 |
+| Travessers i bigues U | 8 |
 | Diagonals | 26 |
 | Diagonals en planta | 6 |
 | Tubs | 8 |
 | Plataformes | 21 |
+| Plataformes Event | 4 |
 | Sòcols | 7 |
 | Collar inicial | 1 |
-| Gats de base esquemàtics | 3 |
-| **Total nominal** | **101** |
+| Gats de base esquemàtics | 4 |
+| Abraçadores | 1 |
+| **Total nominal** | **120** |
 
 Obre [LayherSnap-Nominal-Catalog.dxf](../CAD/LayherSnap-Nominal-Catalog.dxf) per veure els blocs 3D amb nom i [LayherSnap-Connection-Demo.dxf](../CAD/LayherSnap-Connection-Demo.dxf) per inspeccionar un exemple de connexió geomètrica. La geometria està en mil·límetres; configura INSUNITS = 4 en obrir un DXF R12. Pots fer servir INSERT, WBLOCK i DesignCenter/Tool Palettes quan estiguin disponibles.
 

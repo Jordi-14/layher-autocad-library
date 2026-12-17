@@ -6,6 +6,10 @@ LayherSnap is an independent community project for working with modular scaffold
 
 **Help build the library!** Missing a standard, ledger, diagonal, platform or accessory? Open a [component request](https://github.com/Jordi-14/layher-autocad-library/issues/new?template=component_request.md) or submit a pull request.
 
+## v0.4.0 — Stage-specific EV and U components
+
+19 independently generated schematic layout blocks: five EV transoms, eight reinforced/bridging U-ledgers, four EV deck bay envelopes, one swivelling jack, and one double coupler. 126 definitions total. The exact horizontal connection centers match the corresponding modular grid; Tab selects a specific profile and F saves a favorite. Ordinary ledgers remain the default. Reference accessories and decks have no inferred snap ports. Distinct catalog products are not asserted mechanically interchangeable. No third-party model geometry is included.
+
 ## v0.3.3 — Layer creation on AutoCAD for Mac
 
 Fixed missing DXF subclass markers when creating new layers. Verified on AutoCAD 2026 for Mac: LYINIT creates the required layers and initializes node snaps. Existing layers and catalog geometry remain unchanged. Reload the updated LayherSnap.lsp in your current 0.3.2 folder.
@@ -65,22 +69,26 @@ When several parts have the same valid endpoint, press **Tab** to select the one
 
 Run `LYDEFAULT` to view saved favorites and set one by exact part code. Enter `-CODE` to reset the preference for that part's size, or press Enter to exit. You can still use Tab to choose another variant whenever you like.
 
-## CAD block catalog — 107 definitions
+## CAD block catalog — 126 definitions
 
-Browse the [catalog CSV](CAD/catalog.csv) for 101 nominal CAD layout models and their dimensions. Six additional `DEMO-` blocks remain available for testing.
+Browse the [catalog CSV](CAD/catalog.csv) for 120 nominal CAD layout models and their dimensions. Six additional `DEMO-` blocks remain available for testing.
 
 | Family | Nominal models |
 | --- | ---: |
 | Vertical standards (with/without schematic spigot) | 14 |
-| Ledgers | 15 |
+| O-ledgers | 15 |
+| Event transoms | 5 |
+| U-ledgers / bridging ledgers | 8 |
 | Diagonals | 26 |
 | Plan braces | 6 |
 | Tubes | 8 |
 | Decks | 21 |
+| Event decks | 4 |
 | Toe boards | 7 |
 | Starter collar | 1 |
-| Base jack envelopes | 3 |
-| **Total nominal blocks** | **101** |
+| Base jack envelopes | 4 |
+| Couplers | 1 |
+| **Total nominal blocks** | **120** |
 
 Open [LayherSnap-Nominal-Catalog.dxf](CAD/LayherSnap-Nominal-Catalog.dxf) to browse the named 3D block definitions, or [LayherSnap-Connection-Demo.dxf](CAD/LayherSnap-Connection-Demo.dxf) to inspect a geometric connection example. The drawings use millimetre geometry; set INSUNITS to 4 after opening an R12 DXF. You can use native INSERT, WBLOCK and DesignCenter/Tool Palettes where supported.
 

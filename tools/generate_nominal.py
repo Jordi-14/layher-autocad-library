@@ -83,6 +83,27 @@ def beam(w,h=0):
     out+=cylinder(a,pa,33,12)+cylinder(pb,b,33,12)
     return out
 
+def u_profile(w, depth, width, bridge=False):
+    # The profile is a schematic envelope. Connection centers are exact; flange
+    # widths and thicknesses are display choices, not fabrication dimensions.
+    a,b=55,w-55; y=width/2; z0=-depth; z1=0
+    out=box((a,-y,z0),(b,y,z0+8))
+    out+=box((a,-y,z0+8),(b,-y+8,z1))
+    out+=box((a,y-8,z0+8),(b,y,z1))
+    out+=cylinder((0,0,0),(a,0,0),33,12)+cylinder((b,0,0),(w,0,0),33,12)
+    if bridge:
+        out+=box((a,-y,z0-35),(b,y,z0-27))
+    return out
+
+def event_deck(length,width):
+    # Origin: middle of short edge at the top plane. Depth and ribs are schematic.
+    y=width/2
+    return (box((0,-y,-16),(length,y,0))+
+            box((0,-y,-100),(length,-y+30,-16))+
+            box((0,y-30,-100),(length,y,-16))+
+            box((0,-y+30,-100),(30,y-30,-16))+
+            box((length-30,-y+30,-100),(length,y-30,-16)))
+
 def deck(length,width):
     # Approximate envelope with edge ribs; no perforations or hooks.
     y=width/2
@@ -116,6 +137,18 @@ for width in sorted(set(SYSTEM_SPANS + METRIC_SPANS)):
         [("END",(0,0,0)),("END",(width,0,0))],beam(width),"Ledgers / Travessers",f"{width} mm")
 # Retain the previously modeled nominal bay/rise combinations and add the
 # documented EV100/EV104 stage braces. Geometry remains an envelope.
+# Distinct special profiles with exact CONNECTION centers; not interchangeable
+# with ordinary O-ledgers. Manufacturer labels and cross sections are documented.
+for w in (1000,1036,2000,2072,2572):
+    add(f"MOD-EV-H-{w}","H",w,0,0,f"Event transom {w} mm",f"Viga Event {w} mm",
+        [("END",(0,0,0)),("END",(w,0,0))],u_profile(w,180,90),
+        "Event transoms / Bigues Event",f"{w} mm connection span; schematic 180 mm depth")
+for w in (1572,2072,2572,3072):
+    for tag,bridge,en,ca in (("U",False,"Reinforced U-ledger","Travesser U reforcat"),
+                              ("UB",True,"U-bridging ledger","Biga pont U")):
+        add(f"MOD-{tag}-H-{w}","H",w,0,0,f"{en} {w} mm",f"{ca} {w} mm",
+            [("END",(0,0,0)),("END",(w,0,0))],u_profile(w,100,70,bridge),
+            "U ledgers / Travessers U",f"{w} mm connection span; profile schematic")
 for width,rise in sorted(set((w,h) for w in SPANS for h in DIAGONAL_RISES) |
                          {(w,h) for w in (2000,2072) for h in (500,1000,1500,2000)}):
     add(f"MOD-D-{width}-{rise}","D",width,rise,0,f"Diagonal {width} x {rise} mm",f"Diagonal {width} x {rise} mm",
@@ -133,6 +166,10 @@ for width in DECK_WIDTHS:
     for length in SPANS:
         add(f"MOD-DECK-{width}-{length}","R",0,0,0,f"Deck bay envelope {width} x {length} mm",f"Envolupant plataforma {width} x {length} mm",
             [],deck(length,width),"Decks / Plataformes",f"{width} x {length} mm")
+for width,length in ((1000,1000),(1000,2000),(1036,1036),(1036,2072)):
+    add(f"MOD-EV-DECK-{width}-{length}","R",0,0,0,
+        f"Event deck bay envelope {width} x {length} mm",f"Plataforma Event {width} x {length} mm",
+        [],event_deck(length,width),"Event decks / Plataformes Event",f"{width} x {length} mm bay; depth schematic")
 for length in SPANS:
     add(f"MOD-TOE-{length}","R",0,0,0,f"Toe board bay envelope {length} mm",f"Envolupant socol {length} mm",
         [],box((0,-18,0),(length,18,150)),"Toe boards / Socols",f"{length} mm")
@@ -142,6 +179,15 @@ for length in (200,400,600):
     mesh+=box((-85,-10,78),(85,10,89))
     add(f"MOD-JACK-{length}","R",0,0,0,f"Base jack envelope {length} mm",f"Gat de base esquematic {length} mm",
         [],mesh,"Base jacks / Gats",f"{length} mm envelope")
+
+# Reference accessories only: no inferred connection nodes or mechanical fit.
+add("MOD-JACK-SWIVEL-600","R",0,0,0,"Swivelling base jack nominal 600 mm","Gat articulat nominal 600 mm",
+    [],box((-75,-75,0),(75,75,8))+cylinder((-37,0,40),(37,0,40),26)+
+    cylinder((0,0,40),(0,0,600),19)+cylinder((0,0,100),(0,0,135),45),
+    "Base jacks / Gats","600 mm nominal class; fixed illustrative position")
+add("MOD-COUPLER-DOUBLE-48","R",0,0,0,"Double coupler 48.3 mm schematic","Abracadora fixa doble 48.3 mm esquematica",
+    [],cylinder((-30,0,0),(30,0,0),34)+cylinder((0,-30,65),(0,30,65),34)+
+    box((-20,-20,17),(20,20,48)),"Couplers / Abracadores","48.3 mm tube interface; symbolic envelope only")
 
 def fmt(x):
     return ("%.6f"%x).rstrip("0").rstrip(".") or "0"
